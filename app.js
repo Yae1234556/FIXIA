@@ -27,6 +27,10 @@ import {
   runTransaction
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
+/* CUENTA ADMINISTRADORA ÚNICA */
+const FIXIA_ADMIN_UID = "6UQ8oMA8DJcyllZeSUAR2Qhvxqd2";
+const esCuentaAdmin = (user = auth.currentUser) => Boolean(user && user.uid === FIXIA_ADMIN_UID);
+
 /* CONFIGURACIÓN DE FIREBASE */
 const firebaseConfig = {
   apiKey: "AIzaSyB2AP9qXTG94V6US8ghdC4iqxuDy1zZNrg",
@@ -934,6 +938,60 @@ async function accesoGoogle() {
 }
 
 $("#googleCuenta").addEventListener("click", accesoGoogle);
+/* PANEL DE ADMINISTRACIÓN */
+async function cargarPanelAdministrador() {
+  if (!esCuentaAdmin()) {
+    mostrarGeneral("<h2>Acceso denegado</h2><p>Esta cuenta no tiene permisos de administración.</p>");
+    return;
+  }
+  mostrarGeneral("<span class='etiqueta'>FIXIA ADMIN</span><h2>Panel de administración</h2><p>Cargando información...</p>");
+  try {
+    const resultados = await Promise.all([
+      getDocs(collection(db, "usuarios")),
+      getDocs(collection(db, "trabajadores_publicos")),
+      getDocs(collection(db, "solicitudes")),
+      getDocs(collection(db, "pagos"))
+    ]);
+    const usuarios = resultados[0], trabajadores = resultados[1], solicitudesSnap = resultados[2], pagos = resultados[3];
+    const solicitudes = solicitudesSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const cantidad = estado => solicitudes.filter(s => s.status === estado).length;
+    const recientes = solicitudes.sort((x,y) => (y.createdAt?.seconds || 0) - (x.createdAt?.seconds || 0)).slice(0,20);
+    const listaSolicitudes = recientes.map(s =>
+      "<article class='fixia-admin-item'><strong>" + escaparHTML(s.title || "Solicitud sin título") +
+      "</strong><span>" + escaparHTML(s.category || "Sin categoría") + " · " + escaparHTML(s.status || "Sin estado") +
+      "</span><small>Cliente: " + escaparHTML(s.clientName || "No indicado") +
+      "</small><small>Ubicación: " + escaparHTML(s.location || "No indicada") + "</small></article>"
+    ).join("");
+    const listaTrabajadores = trabajadores.docs.slice(0,20).map(d => {
+      const t = d.data();
+      return "<article class='fixia-admin-item'><strong>" + escaparHTML(t.nombre || "Trabajador") +
+        "</strong><span>" + escaparHTML(t.especialidad || "Sin especialidad") +
+        "</span><small>" + escaparHTML(t.ubicacion || "Ubicación no indicada") + "</small></article>";
+    }).join("");
+    mostrarGeneral(
+      "<span class='etiqueta'>FIXIA ADMINISTRADOR</span><h2>Panel de administración</h2><p>Resumen general de la plataforma.</p>" +
+      "<div class='fixia-admin-resumen'>" +
+      "<article><strong>" + usuarios.size + "</strong><span>Usuarios</span></article>" +
+      "<article><strong>" + trabajadores.size + "</strong><span>Trabajadores</span></article>" +
+      "<article><strong>" + solicitudes.length + "</strong><span>Solicitudes</span></article>" +
+      "<article><strong>" + pagos.size + "</strong><span>Registros de pago</span></article></div>" +
+      "<h3>Estado de solicitudes</h3><div class='fixia-admin-estados'>" +
+      "<p>Publicadas: <strong>" + cantidad("publicada") + "</strong></p>" +
+      "<p>Aceptadas: <strong>" + cantidad("aceptada") + "</strong></p>" +
+      "<p>Por confirmar: <strong>" + cantidad("pendiente_confirmacion") + "</strong></p>" +
+      "<p>Completadas: <strong>" + cantidad("completada") + "</strong></p></div>" +
+      "<h3>Solicitudes recientes</h3><div class='fixia-admin-lista'>" + (listaSolicitudes || "<p>Aún no hay solicitudes.</p>") + "</div>" +
+      "<h3>Trabajadores registrados</h3><div class='fixia-admin-lista'>" + (listaTrabajadores || "<p>Aún no hay trabajadores.</p>") + "</div>" +
+      "<p class='nota'>Este panel muestra datos guardados en Firebase. Los pagos todavía no se procesan automáticamente.</p>" +
+      "<button class='btn-enviar' id='actualizarPanelAdmin'>Actualizar información</button>"
+    );
+    $("#actualizarPanelAdmin")?.addEventListener("click", cargarPanelAdministrador);
+  } catch (error) {
+    console.error("Error al cargar el panel de administración:", error);
+    mostrarGeneral("<h2>No se pudo cargar el panel</h2><p>" + escaparHTML(traducirErrorFirebase(error)) + "</p><p>Comprueba que las reglas de Firestore estén publicadas.</p>");
+  }
+}
+
 /* SESIÓN Y NAVEGACIÓN */
 function actualizarNavegacion(user, perfil) {
   const botonAcceso = $("#abrirAcceso");
@@ -952,7 +1010,11 @@ function actualizarNavegacion(user, perfil) {
         <p><strong>Tipo:</strong> ${escaparHTML(perfil.rol || "")}</p>
 
         ${
-          perfil.rol === "trabajador"
+          esCuentaAdmin(user)
+            ? `
+              <button class="btn-enviar" id="abrirPanelAdministrador">Panel de administración</button>
+            `
+            : perfil.rol === "trabajador"
             ? `
               <button class="btn-enviar" id="abrirPanelTrabajador">
                 Solicitudes disponibles
@@ -973,6 +1035,9 @@ function actualizarNavegacion(user, perfil) {
           Cerrar sesión
         </button>
       `);
+
+      const panelAdministrador = $("#abrirPanelAdministrador");
+      if (panelAdministrador) panelAdministrador.addEventListener("click", cargarPanelAdministrador);
 
       const panelTrabajador = $("#abrirPanelTrabajador");
 
@@ -1039,7 +1104,7 @@ onAuthStateChanged(auth, async user => {
 
     perfilActual = snap.exists()
       ? snap.data()
-      : null;
+      : (esCuentaAdmin(user) ? { nombre: user.displayName || "Administrador FIXIA", rol: "administrador" } : null);
 
     if (perfilActual?.rol === "trabajador") {
       const trabajadorSnap = await getDoc(
@@ -1489,6 +1554,11 @@ estilosSolicitudes.textContent = `
 `;
 
 document.head.append(estilosSolicitudes);
+
+const estilosAdmin = document.createElement("style");
+estilosAdmin.textContent = ".fixia-admin-resumen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0}.fixia-admin-resumen article,.fixia-admin-item{padding:13px;border:1px solid #e0e5ed;border-radius:10px;background:#f8fbff}.fixia-admin-resumen strong{display:block;font-size:25px;color:#123c70}.fixia-admin-resumen span,.fixia-admin-item span,.fixia-admin-item small{display:block;color:#64748b;font-size:13px;margin-top:5px}.fixia-admin-estados{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 20px}.fixia-admin-estados p{padding:10px;background:#f4f8fc;border-radius:8px;font-size:13px}.fixia-admin-lista{display:grid;gap:8px;margin:12px 0 22px}.fixia-admin-item strong{display:block;color:#123c70}";
+document.head.append(estilosAdmin);
+
 
 /* CERRAR MODALES */
 [modalAcceso, modalGeneral].forEach(modal => {
