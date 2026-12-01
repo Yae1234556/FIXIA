@@ -1,0 +1,95 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function autenticado() { return request.auth != null; }
+    function esAdmin() { return autenticado() && request.auth.token.admin == true; }
+    function perfilUsuario(uid) { return get(/databases/$(database)/documents/usuarios/$(uid)); }
+    function esCliente() { return autenticado() && perfilUsuario(request.auth.uid).data.rol == 'cliente'; }
+    function esTrabajador() { return autenticado() && perfilUsuario(request.auth.uid).data.rol == 'trabajador'; }
+    function esTrabajadorDe(categoria) {
+      return esTrabajador()
+        && exists(/databases/$(database)/documents/trabajadores_publicos/$(request.auth.uid))
+        && get(/databases/$(database)/documents/trabajadores_publicos/$(request.auth.uid)).data.especialidad == categoria;
+    }
+    function esParticipante(solicitud) {
+      return autenticado() && (solicitud.clientUid == request.auth.uid || solicitud.workerUid == request.auth.uid);
+    }
+
+    match /usuarios/{uid} {
+      allow get: if autenticado() && (request.auth.uid == uid || esAdmin());
+      allow list: if esAdmin();
+      allow create: if autenticado() && request.auth.uid == uid
+        && request.resource.data.rol in ['cliente', 'trabajador'];
+      allow update: if autenticado() && request.auth.uid == uid
+        && request.resource.data.rol == resource.data.rol;
+      allow delete: if false;
+    }
+
+    match /trabajadores_publicos/{uid} {
+      allow read: if true;
+      allow create: if autenticado() && request.auth.uid == uid
+        && getAfter(/databases/$(database)/documents/usuarios/$(uid)).data.rol == 'trabajador';
+      allow update: if autenticado() && request.auth.uid == uid && esTrabajador();
+      allow delete: if false;
+    }
+
+    match /solicitudes/{solicitudId} {
+      allow create: if esCliente()
+        && request.resource.data.clientUid == request.auth.uid
+        && request.resource.data.status == 'publicada'
+        && request.resource.data.workerUid == null
+        && request.resource.data.workerName == null
+        && request.resource.data.keys().hasOnly(['clientUid','clientName','category','title','description','location','phone','status','createdAt','workerUid','workerName'])
+        && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 90
+        && request.resource.data.description is string && request.resource.data.description.size() > 0 && request.resource.data.description.size() <= 1500
+        && request.resource.data.location is string && request.resource.data.location.size() <= 160
+        && request.resource.data.phone is string && request.resource.data.phone.size() <= 25
+        && request.resource.data.createdAt == request.time;
+      allow read: if esAdmin()
+        || (autenticado() && resource.data.clientUid == request.auth.uid)
+        || (resource.data.status == 'publicada' && esTrabajadorDe(resource.data.category))
+        || (resource.data.status == 'aceptada' && esParticipante(resource.data));
+      allow update: if esAdmin() || (
+        esTrabajadorDe(resource.data.category)
+        && resource.data.status == 'publicada'
+        && request.resource.data.status == 'aceptada'
+        && request.resource.data.workerUid == request.auth.uid
+        && request.resource.data.workerName is string
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','workerUid','workerName','acceptedAt'])
+        && request.resource.data.acceptedAt == request.time
+      );
+      allow delete: if false;
+
+      match /mensajes/{mensajeId} {
+        function solicitudPadre() { return get(/databases/$(database)/documents/solicitudes/$(solicitudId)).data; }
+        function puedeChatear() {
+          return autenticado() && solicitudPadre().status == 'aceptada'
+            && (solicitudPadre().clientUid == request.auth.uid || solicitudPadre().workerUid == request.auth.uid);
+        }
+        allow read: if puedeChatear() || esAdmin();
+        allow create: if puedeChatear()
+          && request.resource.data.keys().hasOnly(['senderUid','senderName','text','createdAt'])
+          && request.resource.data.senderUid == request.auth.uid
+          && request.resource.data.senderName is string
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 1000
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+
+    match /planes/{planId} {
+      allow read: if true;
+      allow write: if esAdmin();
+    }
+
+    match /pagos/{pagoId} {
+      allow read: if esAdmin() || (autenticado() && resource.data.clientUid == request.auth.uid)
+        || (autenticado() && resource.data.workerUid == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}
