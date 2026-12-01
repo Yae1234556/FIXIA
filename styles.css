@@ -85,3 +85,6 @@ button,input,select{font:inherit}button,a{-webkit-tap-highlight-color:transparen
  .buscador{flex-direction:column}.buscador button{width:100%}.accesos-rapidos{flex-wrap:wrap}
  .imagen-circulo{width:230px;height:230px;font-size:50px}.modal-contenido{padding:27px 20px}.roles{grid-template-columns:1fr}
 }
+
+/* Precios y detalles de planes FIXIA */
+.plan>strong{display:block;color:var(--azul);font-size:21px;margin:12px 0}.plan p{min-height:65px}.modal-contenido ul{padding-left:22px;margin:14px 0 18px;line-height:1.8;color:var(--texto)}.modal-contenido ul li{margin:4px 0}
