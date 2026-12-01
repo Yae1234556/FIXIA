@@ -1,0 +1,87 @@
+*{margin:0;padding:0;box-sizing:border-box;scroll-behavior:smooth}
+:root{--azul:#123c70;--azul-oscuro:#0b2850;--celeste:#28a9e0;--fondo:#f4f8fc;--texto:#25364b;--gris:#64748b;--blanco:#fff}
+body{font-family:Arial,Helvetica,sans-serif;background:var(--blanco);color:var(--texto)}
+button,input,select{font:inherit}button,a{-webkit-tap-highlight-color:transparent}button{cursor:pointer}a{text-decoration:none;color:inherit}
+.pagina{overflow:hidden}.progreso{position:fixed;top:0;left:0;height:4px;width:0;background:var(--celeste);z-index:2000}
+.encabezado{min-height:75px;padding:15px 7%;display:flex;align-items:center;justify-content:space-between;background:#fff;box-shadow:0 2px 15px #102e5010;position:sticky;top:0;z-index:100}
+.logo{font-size:29px;font-weight:900;color:var(--azul);letter-spacing:-1px}.logo span{color:var(--celeste)}
+.navegacion{display:flex;align-items:center;gap:25px}.navegacion a{font-size:14px;font-weight:600;color:var(--texto);transition:.2s}.navegacion a:hover,.navegacion a.activo{color:var(--celeste)}
+.btn-acceso,.btn-registro,.btn-principal,.btn-secundario,.btn-enviar{border:0;border-radius:8px;padding:12px 19px;font-weight:700;transition:.2s}
+.btn-acceso{background:transparent;color:var(--azul);border:1px solid var(--azul)}.btn-registro,.btn-principal,.btn-enviar{background:var(--azul);color:white}
+.btn-acceso:hover,.btn-registro:hover,.btn-principal:hover,.btn-enviar:hover{transform:translateY(-2px);opacity:.9}
+.menu{display:none;background:none;border:0;color:var(--azul);font-size:28px}
+.seccion{padding:85px 7%}.bienvenida{min-height:550px;display:grid;grid-template-columns:1.2fr .8fr;align-items:center;gap:50px;background:linear-gradient(120deg,#f2f8ff,#e7f5ff)}
+.etiqueta{color:var(--celeste);font-weight:800;font-size:12px;letter-spacing:2px}
+.bienvenida h1{font-size:clamp(34px,5vw,55px);line-height:1.13;color:var(--azul-oscuro);margin:18px 0;max-width:650px}.bienvenida h1 span{color:var(--celeste)}
+.bienvenida-contenido>p{max-width:570px;color:var(--gris);line-height:1.7;font-size:16px}
+.buscador{display:flex;max-width:540px;margin-top:27px;background:white;border:1px solid #dce7f1;padding:7px;border-radius:10px;box-shadow:0 8px 25px #123c7010}
+.buscador input{flex:1;min-width:0;border:0;outline:0;padding:12px}.buscador button{border:0;padding:12px 22px;background:var(--celeste);color:white;border-radius:7px;font-weight:bold}
+.accesos-rapidos{display:flex;gap:12px;margin-top:23px;align-items:center}.btn-secundario{border:1px solid var(--azul);color:var(--azul)}
+.bienvenida-imagen{min-height:350px;display:flex;justify-content:center;align-items:center;position:relative}
+.imagen-circulo{width:280px;height:280px;border-radius:50%;background:linear-gradient(140deg,#c9edff,#e8f7ff);border:12px solid white;box-shadow:0 15px 45px #123c7020;display:grid;grid-template-columns:1fr 1fr;place-items:center;font-size:65px}
+.tarjeta-flotante{position:absolute;bottom:20px;right:0;background:white;padding:18px 25px;border-radius:12px;box-shadow:0 8px 25px #123c7015}
+.tarjeta-flotante strong{color:var(--azul);font-size:19px}.tarjeta-flotante p{color:var(--gris);margin-top:5px;font-size:13px}
+.titulo-seccion{text-align:center;margin-bottom:40px}.titulo-seccion h2{font-size:32px;color:var(--azul-oscuro);margin:12px 0}.titulo-seccion p{color:var(--gris);line-height:1.6}
+.servicios,.costos{background:white}.categorias{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.categoria{background:white;border:1px solid #e3ebf3;border-radius:13px;padding:27px 20px;text-align:left;transition:.25s}
+.categoria:hover,.categoria.seleccionada{border-color:var(--celeste);transform:translateY(-5px);box-shadow:0 12px 28px #123c7012}
+.categoria>span{font-size:35px}.categoria h3{margin:15px 0 8px;color:var(--azul)}.categoria p{color:var(--gris);font-size:14px;line-height:1.5}
+.trabajadores{background:var(--fondo)}.trabajadores-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.trabajador{background:white;border:1px solid #e3ebf3;padding:28px;border-radius:14px;text-align:center;transition:.2s}
+.trabajador:hover{transform:translateY(-5px);box-shadow:0 12px 28px #123c7012}
+.avatar{width:85px;height:85px;margin:auto auto 15px;border-radius:50%;background:#e3f4ff;display:grid;place-items:center;font-size:42px}
+.especialidad{display:inline-block;padding:6px 12px;background:#e8f6ff;color:var(--azul);border-radius:30px;font-size:12px;font-weight:bold}
+.trabajador h3{margin:13px 0 8px;color:var(--azul)}.trabajador p{color:var(--gris);line-height:1.5;font-size:14px}
+.ubicacion{display:block;margin:15px 0;font-size:13px;color:var(--gris)}
+.btn-perfil,.btn-plan{width:100%;padding:11px;border:1px solid var(--azul);border-radius:7px;background:white;color:var(--azul);font-weight:bold;transition:.2s}
+.btn-perfil:hover,.btn-plan:hover{background:var(--azul);color:white}.sin-resultados{display:none;text-align:center;margin-top:25px;color:var(--gris)}
+.costos-contenido{display:grid;grid-template-columns:1fr 1fr;gap:25px;max-width:950px;margin:auto}
+.calculadora,.distribucion{border:1px solid #e3ebf3;border-radius:14px;padding:28px;background:#fff}
+.calculadora h3,.distribucion h3{color:var(--azul);margin-bottom:22px}
+.calculadora label,#formCuenta label{display:block;margin:15px 0 7px;font-size:13px;font-weight:bold;color:var(--texto)}
+.calculadora input,#formCuenta input,#formCuenta select{width:100%;padding:13px;border:1px solid #d9e3ed;border-radius:7px;outline:none;background:white}
+.calculadora input:focus,#formCuenta input:focus,#formCuenta select:focus{border-color:var(--celeste)}
+.calculadora>button{margin-top:15px;width:100%;padding:13px;border:0;border-radius:7px;color:white;background:var(--azul);font-weight:bold}
+.resultado{margin-top:20px;padding:15px;border-radius:8px;background:var(--fondo);line-height:1.8}
+.barra-distribucion{display:flex;height:55px;overflow:hidden;border-radius:8px;color:white;font-weight:bold;text-align:center}
+.parte-trabajador{width:91%;background:var(--azul);display:grid;place-items:center}.parte-fixia{width:9%;background:var(--celeste);display:grid;place-items:center;font-size:12px}
+.leyenda{margin-top:20px}.leyenda p{margin:10px 0;color:var(--gris);font-size:14px}.punto{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px}
+.punto.azul{background:var(--azul)}.punto.celeste{background:var(--celeste)}
+.nota{color:var(--gris);font-size:12px;line-height:1.5;margin-top:20px}.titulo-planes{margin-top:85px}
+.planes{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}.plan{border:1px solid #e3ebf3;border-radius:13px;padding:28px;text-align:center}
+.plan-destacado{border:2px solid var(--celeste)}.plan-icono{font-size:35px}.plan h3{color:var(--azul);margin:12px 0}
+.plan p{min-height:65px;color:var(--gris);font-size:14px;line-height:1.5;margin-bottom:20px}
+.llamada{text-align:center;background:linear-gradient(120deg,var(--azul-oscuro),var(--azul));color:white}
+.llamada h2{font-size:32px;margin-bottom:12px}.llamada p{color:#dceafa;margin-bottom:25px}.llamada .btn-principal{background:var(--celeste)}
+.footer{padding:35px 7%;text-align:center;background:#081d38;color:white}.footer .logo{color:white}
+.footer p{margin-top:12px;color:#c5d5e8;font-size:14px}.copyright{font-size:12px!important}
+.volver-arriba{position:fixed;right:22px;bottom:22px;width:45px;height:45px;border:0;border-radius:50%;background:var(--azul);color:white;font-size:25px;display:none;z-index:90;box-shadow:0 5px 15px #0002}
+.modal{display:none;position:fixed;inset:0;padding:20px;background:#06182dcc;z-index:500;justify-content:center;align-items:center;overflow-y:auto}
+.modal.visible{display:flex}.modal-contenido{width:100%;max-width:450px;max-height:90vh;overflow-y:auto;background:white;border-radius:15px;padding:32px;position:relative;animation:aparecer .2s ease}
+.modal-cuenta{max-width:520px}@keyframes aparecer{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:translateY(0)}}
+.cerrar{position:absolute;right:17px;top:12px;background:none;border:0;font-size:29px;color:var(--gris)}
+.modal-contenido h2{color:var(--azul);margin:12px 0}.modal-contenido>p,.modal-contenido div>p{color:var(--gris);font-size:14px;line-height:1.6}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:25px}
+.rol{display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 12px;border:1px solid #dce7f1;border-radius:10px;background:white;color:var(--azul)}
+.rol:hover{border-color:var(--celeste);background:#f2faff}.rol span{font-size:40px}.rol small{color:var(--gris);line-height:1.4}
+.volver-rol{border:0;background:none;color:var(--celeste);font-weight:bold;margin-bottom:18px}
+.selector-modo{display:flex;background:var(--fondo);border-radius:8px;padding:5px;margin:20px 0}
+.modo{flex:1;padding:11px;border:0;border-radius:6px;background:transparent;color:var(--gris);font-weight:bold}
+.modo.activo{background:var(--azul);color:white}.btn-enviar{width:100%;margin-top:20px}
+.btn-google{width:100%;margin-top:12px;padding:13px;border:1px solid #d9e3ed;border-radius:7px;background:white;color:#25364b;font-weight:bold;cursor:pointer}
+.btn-google:hover{background:#f4f8fc}.btn-google:disabled,.btn-enviar:disabled{opacity:.6;cursor:wait}
+.mensaje-cuenta{margin-top:15px;font-size:14px;font-weight:bold}.mensaje-cuenta.error{color:#c0392b}.mensaje-cuenta.exito{color:#16834a}
+.aviso-demo{font-size:11px!important;margin-top:20px;padding:10px;border-radius:7px;background:#f2f6fa}.oculto{display:none!important}
+@media(max-width:850px){
+ .encabezado{padding:14px 5%}.menu{display:block}
+ .navegacion{display:none;position:absolute;top:75px;left:0;width:100%;background:white;padding:22px;flex-direction:column;align-items:stretch;gap:18px;box-shadow:0 10px 15px #0001}
+ .navegacion.abierto{display:flex}.bienvenida{grid-template-columns:1fr;text-align:center}
+ .bienvenida-contenido>p,.buscador{margin-left:auto;margin-right:auto}.accesos-rapidos{justify-content:center}
+ .bienvenida-imagen{min-height:300px}.categorias,.trabajadores-grid,.planes{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:600px){
+ .seccion{padding:65px 5%}.bienvenida h1{font-size:35px}.titulo-seccion h2{font-size:26px}
+ .categorias,.trabajadores-grid,.planes,.costos-contenido{grid-template-columns:1fr}
+ .buscador{flex-direction:column}.buscador button{width:100%}.accesos-rapidos{flex-wrap:wrap}
+ .imagen-circulo{width:230px;height:230px;font-size:50px}.modal-contenido{padding:27px 20px}.roles{grid-template-columns:1fr}
+}

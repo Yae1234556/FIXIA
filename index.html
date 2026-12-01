@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="FIXIA conecta personas con trabajadores independientes para servicios del hogar.">
+  <title>FIXIA | Soluciones para tu hogar</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="pagina" id="inicio">
+  <div class="progreso" id="progreso"></div>
+  <header class="encabezado">
+    <a href="#inicio" class="logo">FIXIA<span>.</span></a>
+    <button class="menu" id="menu" aria-label="Abrir menú">☰</button>
+    <nav class="navegacion" id="navegacion">
+      <a href="#inicio">Inicio</a>
+      <a href="#servicios">Servicios</a>
+      <a href="#trabajadores">Trabajadores</a>
+      <a href="#costos">Costos</a>
+      <button class="btn-acceso" id="abrirAcceso">Ingresar</button>
+      <button class="btn-registro" id="abrirRegistro">Registrarse</button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="bienvenida seccion">
+      <div class="bienvenida-contenido">
+        <span class="etiqueta">SOLUCIONES PARA TU HOGAR</span>
+        <h1>Encuentra al profesional que necesitas con <span>FIXIA.</span></h1>
+        <p>Conectamos personas con trabajadores independientes para solucionar problemas y realizar servicios del hogar.</p>
+        <div class="buscador">
+          <input type="text" id="buscador" placeholder="¿Qué servicio necesitas?">
+          <button id="buscar">Buscar</button>
+        </div>
+        <div class="accesos-rapidos">
+          <button class="btn-principal" id="bienvenidaRegistro">Únete a FIXIA</button>
+          <a href="#servicios" class="btn-secundario">Ver servicios</a>
+        </div>
+      </div>
+      <div class="bienvenida-imagen">
+        <div class="imagen-circulo">
+          <span>🔧</span><span>🏠</span><span>💻</span><span>⚡</span>
+        </div>
+        <div class="tarjeta-flotante">
+          <strong>FIXIA</strong><p>Soluciones cerca de ti</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="seccion servicios" id="servicios">
+      <div class="titulo-seccion">
+        <span class="etiqueta">NUESTROS SERVICIOS</span>
+        <h2>¿Qué necesitas solucionar?</h2>
+        <p>Explora las categorías disponibles.</p>
+      </div>
+      <div class="categorias">
+        <button class="categoria" data-categoria="Electricidad"><span>⚡</span><h3>Electricidad</h3><p>Instalaciones y reparaciones eléctricas.</p></button>
+        <button class="categoria" data-categoria="Gasfitería"><span>🚿</span><h3>Gasfitería</h3><p>Reparación de tuberías y conexiones.</p></button>
+        <button class="categoria" data-categoria="Carpintería"><span>🪚</span><h3>Carpintería</h3><p>Fabricación y reparación de muebles.</p></button>
+        <button class="categoria" data-categoria="Computación"><span>💻</span><h3>Computación</h3><p>Soporte y mantenimiento de equipos.</p></button>
+        <button class="categoria" data-categoria="Limpieza"><span>🧹</span><h3>Limpieza</h3><p>Limpieza y mantenimiento de espacios.</p></button>
+        <button class="categoria" data-categoria="Albañilería"><span>🧱</span><h3>Albañilería</h3><p>Construcción y reparación de paredes.</p></button>
+      </div>
+    </section>
+
+    <section class="seccion trabajadores" id="trabajadores">
+      <div class="titulo-seccion">
+        <span class="etiqueta">PROFESIONALES</span>
+        <h2>Trabajadores destacados</h2>
+        <p>Conoce algunos perfiles de ejemplo de FIXIA.</p>
+      </div>
+      <div class="trabajadores-grid" id="listaTrabajadores">
+        <article class="trabajador" data-categoria="Electricidad">
+          <div class="avatar">👨‍🔧</div><span class="especialidad">Electricidad</span>
+          <h3>Carlos Ramírez</h3><p>Instalaciones y mantenimiento eléctrico.</p>
+          <span class="ubicacion">📍 Chimbote</span>
+          <button class="btn-perfil" data-perfil="Carlos Ramírez">Ver perfil</button>
+        </article>
+        <article class="trabajador" data-categoria="Gasfitería">
+          <div class="avatar">👨‍🔧</div><span class="especialidad">Gasfitería</span>
+          <h3>José Torres</h3><p>Reparación de tuberías y conexiones.</p>
+          <span class="ubicacion">📍 Nuevo Chimbote</span>
+          <button class="btn-perfil" data-perfil="José Torres">Ver perfil</button>
+        </article>
+        <article class="trabajador" data-categoria="Computación">
+          <div class="avatar">👨‍💻</div><span class="especialidad">Computación</span>
+          <h3>Miguel López</h3><p>Soporte técnico y mantenimiento de computadoras.</p>
+          <span class="ubicacion">📍 Chimbote</span>
+          <button class="btn-perfil" data-perfil="Miguel López">Ver perfil</button>
+        </article>
+      </div>
+      <p class="sin-resultados" id="sinResultados">No se encontraron resultados.</p>
+    </section>
+
+    <section class="seccion costos" id="costos">
+      <div class="titulo-seccion">
+        <span class="etiqueta">COSTOS Y COMISIONES</span>
+        <h2>Calcula cómo se distribuye el pago</h2>
+        <p>Ejemplo informativo de la comisión propuesta para FIXIA.</p>
+      </div>
+      <div class="costos-contenido">
+        <div class="calculadora">
+          <h3>Calculadora de comisión</h3>
+          <label for="monto">Ingresa el precio del servicio (S/)</label>
+          <input type="number" id="monto" min="0" step="0.01" placeholder="Ejemplo: 100">
+          <button id="calcular">Calcular distribución</button>
+          <div class="resultado" id="resultado"><p>Ingresa un monto para ver la distribución.</p></div>
+        </div>
+        <div class="distribucion">
+          <h3>Distribución propuesta</h3>
+          <div class="barra-distribucion"><div class="parte-trabajador">91%</div><div class="parte-fixia">9%</div></div>
+          <div class="leyenda">
+            <p><span class="punto azul"></span> Trabajador: 91%</p>
+            <p><span class="punto celeste"></span> FIXIA: 9%</p>
+          </div>
+          <p class="nota">Los porcentajes son referenciales para la presentación del proyecto.</p>
+        </div>
+      </div>
+      <div class="titulo-seccion titulo-planes">
+        <span class="etiqueta">PUBLICIDAD</span><h2>Planes para trabajadores</h2>
+        <p>Opciones propuestas para dar mayor visibilidad a los perfiles.</p>
+      </div>
+      <div class="planes">
+        <article class="plan"><span class="plan-icono">🌱</span><h3>Básico</h3><p>Presencia en la plataforma y perfil informativo.</p><button class="btn-plan" data-plan="Básico">Consultar plan</button></article>
+        <article class="plan plan-destacado"><span class="plan-icono">⭐</span><h3>Plus</h3><p>Mayor visibilidad dentro de las opciones de trabajadores.</p><button class="btn-plan" data-plan="Plus">Consultar plan</button></article>
+        <article class="plan"><span class="plan-icono">🚀</span><h3>Premium</h3><p>Propuesta de exposición destacada del perfil.</p><button class="btn-plan" data-plan="Premium">Consultar plan</button></article>
+      </div>
+    </section>
+
+    <section class="seccion llamada">
+      <h2>Forma parte de FIXIA</h2><p>Regístrate como cliente o trabajador y conoce nuestra propuesta.</p>
+      <button class="btn-principal" id="llamadaRegistro">Crear una cuenta</button>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <a href="#inicio" class="logo">FIXIA<span>.</span></a>
+    <p>Conectando personas con soluciones.</p>
+    <p class="copyright">© 2026 FIXIA. Proyecto demostrativo.</p>
+  </footer>
+  <button id="volverArriba" class="volver-arriba" aria-label="Volver arriba">↑</button>
+</div>
+
+<div class="modal" id="modalAcceso">
+  <div class="modal-contenido modal-cuenta">
+    <button class="cerrar" id="cerrarAcceso" aria-label="Cerrar">×</button>
+    <div id="seleccionRol">
+      <span class="etiqueta">BIENVENIDO A FIXIA</span><h2>¿Cómo deseas ingresar?</h2>
+      <p>Selecciona el tipo de cuenta que deseas utilizar.</p>
+      <div class="roles">
+        <button class="rol" data-rol="cliente"><span>👤</span><strong>Soy cliente</strong><small>Busco y solicito servicios.</small></button>
+        <button class="rol" data-rol="trabajador"><span>🧰</span><strong>Soy trabajador</strong><small>Ofrezco mis servicios.</small></button>
+      </div>
+    </div>
+
+    <div id="formularioCuenta" class="oculto">
+      <button class="volver-rol" id="volverRol">← Cambiar tipo de cuenta</button>
+      <span class="etiqueta" id="etiquetaRol">CUENTA DE CLIENTE</span>
+      <h2 id="tituloCuenta">Crear cuenta</h2>
+      <p id="descripcionCuenta">Completa tus datos para continuar.</p>
+      <div class="selector-modo">
+        <button id="modoRegistro" class="modo activo">Registrarse</button>
+        <button id="modoLogin" class="modo">Iniciar sesión</button>
+      </div>
+      <form id="formCuenta">
+        <div id="camposRegistro">
+          <label for="nombreCuenta">Nombre completo</label><input id="nombreCuenta" type="text" placeholder="Tu nombre completo">
+          <label for="telefonoCuenta">Teléfono</label><input id="telefonoCuenta" type="tel" placeholder="Tu número de teléfono">
+          <div id="camposTrabajador" class="oculto">
+            <label for="especialidadCuenta">Especialidad</label>
+            <select id="especialidadCuenta">
+              <option value="">Selecciona tu especialidad</option><option>Electricidad</option><option>Gasfitería</option><option>Carpintería</option><option>Computación</option><option>Limpieza</option><option>Albañilería</option>
+            </select>
+            <label for="ubicacionCuenta">Ubicación</label><input id="ubicacionCuenta" type="text" placeholder="Ejemplo: Chimbote">
+            <label for="experienciaCuenta">Experiencia</label>
+            <select id="experienciaCuenta">
+              <option value="">Selecciona tu experiencia</option><option>Menos de 1 año</option><option>1 a 3 años</option><option>4 a 6 años</option><option>Más de 6 años</option>
+            </select>
+          </div>
+        </div>
+        <label for="correoCuenta">Correo electrónico</label>
+        <input id="correoCuenta" type="email" placeholder="correo@ejemplo.com" required>
+        <label for="contrasenaCuenta">Contraseña</label>
+        <input id="contrasenaCuenta" type="password" placeholder="Mínimo 6 caracteres" required minlength="6" autocomplete="current-password">
+        <button type="submit" class="btn-enviar" id="enviarCuenta">Crear cuenta</button>
+        <button type="button" class="btn-google" id="googleCuenta">Continuar con Google</button>
+        <p id="mensajeCuenta" class="mensaje-cuenta" role="status" aria-live="polite"></p>
+      </form>
+      <p class="aviso-demo">Tus datos de acceso se gestionan mediante Firebase.</p>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="modalGeneral">
+  <div class="modal-contenido">
+    <button class="cerrar" id="cerrarGeneral" aria-label="Cerrar">×</button>
+    <div id="contenidoGeneral"></div>
+  </div>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

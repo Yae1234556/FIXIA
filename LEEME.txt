@@ -1,0 +1,17 @@
+FIXIA - archivos listos para subir
+
+Archivos:
+- index.html
+- styles.css
+- app.js
+
+Antes de probar:
+1. En Firebase Authentication > Configuración > Dominios autorizados, verifica localhost.
+2. Cuando publiques en Vercel, agrega también el dominio exacto que Vercel asigne.
+3. Abre la carpeta mediante un servidor local (por ejemplo, Live Server de VS Code). No abras index.html directamente con file://.
+4. Comprueba registro por correo, cierre de sesión e inicio de sesión.
+5. Prueba Google desde localhost o desde el dominio autorizado.
+
+Nota:
+La configuración web de Firebase está incluida en app.js. La clave apiKey de Firebase para aplicaciones web no es una contraseña privada; no compartas contraseñas de usuarios ni credenciales administrativas.
+Los perfiles de ejemplo que ya aparecen en la página son demostrativos. Los perfiles nuevos se leen desde la colección trabajadores_publicos.
