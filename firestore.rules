@@ -48,22 +48,42 @@ service cloud.firestore {
       allow read: if esAdmin()
         || (autenticado() && resource.data.clientUid == request.auth.uid)
         || (resource.data.status == 'publicada' && esTrabajadorDe(resource.data.category))
-        || (resource.data.status == 'aceptada' && esParticipante(resource.data));
-      allow update: if esAdmin() || (
-        esTrabajadorDe(resource.data.category)
-        && resource.data.status == 'publicada'
-        && request.resource.data.status == 'aceptada'
-        && request.resource.data.workerUid == request.auth.uid
-        && request.resource.data.workerName is string
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','workerUid','workerName','acceptedAt'])
-        && request.resource.data.acceptedAt == request.time
-      );
+        || (resource.data.status in ['aceptada', 'pendiente_confirmacion', 'completada'] && esParticipante(resource.data));
+      allow update: if esAdmin()
+        || (
+          esTrabajadorDe(resource.data.category)
+          && resource.data.status == 'publicada'
+          && request.resource.data.status == 'aceptada'
+          && request.resource.data.workerUid == request.auth.uid
+          && request.resource.data.workerName is string
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','workerUid','workerName','acceptedAt'])
+          && request.resource.data.acceptedAt == request.time
+        )
+        || (
+          autenticado()
+          && resource.data.status == 'aceptada'
+          && resource.data.workerUid == request.auth.uid
+          && perfilUsuario(request.auth.uid).data.rol == 'trabajador'
+          && request.resource.data.status == 'pendiente_confirmacion'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','workerFinishedAt'])
+          && request.resource.data.workerFinishedAt == request.time
+        )
+        || (
+          autenticado()
+          && resource.data.status == 'pendiente_confirmacion'
+          && resource.data.clientUid == request.auth.uid
+          && perfilUsuario(request.auth.uid).data.rol == 'cliente'
+          && request.resource.data.status == 'completada'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','clientConfirmedAt'])
+          && request.resource.data.clientConfirmedAt == request.time
+        );
       allow delete: if false;
 
       match /mensajes/{mensajeId} {
         function solicitudPadre() { return get(/databases/$(database)/documents/solicitudes/$(solicitudId)).data; }
         function puedeChatear() {
-          return autenticado() && solicitudPadre().status == 'aceptada'
+          return autenticado()
+            && solicitudPadre().status in ['aceptada', 'pendiente_confirmacion', 'completada']
             && (solicitudPadre().clientUid == request.auth.uid || solicitudPadre().workerUid == request.auth.uid);
         }
         allow read: if puedeChatear() || esAdmin();
