@@ -85,6 +85,20 @@ contenidoGeneral.addEventListener("click", async evento => {
     return;
   }
 
+  const finalizar = evento.target.closest("[data-finalizar-solicitud]");
+  if (finalizar) {
+    finalizar.disabled = true;
+    await cambiarEstadoServicio(finalizar.dataset.finalizarSolicitud, "finalizar");
+    return;
+  }
+
+  const confirmar = evento.target.closest("[data-confirmar-solicitud]");
+  if (confirmar) {
+    confirmar.disabled = true;
+    await cambiarEstadoServicio(confirmar.dataset.confirmarSolicitud, "confirmar");
+    return;
+  }
+
   if (evento.target && evento.target.id === "cerrarSesion") {
     try {
       await signOut(auth);
@@ -293,9 +307,13 @@ async function cargarMisSolicitudes() {
 function tarjetaSolicitud(id, solicitud, esTrabajador) {
   const estado = solicitud.status === "aceptada"
     ? "Aceptada"
-    : solicitud.status === "publicada"
-      ? "Disponible"
-      : "En proceso";
+    : solicitud.status === "pendiente_confirmacion"
+      ? "Pendiente de confirmación"
+      : solicitud.status === "completada"
+        ? "Completada"
+        : solicitud.status === "publicada"
+          ? "Disponible"
+          : "En proceso";
 
   return `
     <article class="fixia-solicitud-card">
@@ -311,12 +329,20 @@ function tarjetaSolicitud(id, solicitud, esTrabajador) {
 
       ${esTrabajador ? `<p><strong>Cliente:</strong> ${escaparHTML(solicitud.clientName || "Cliente FIXIA")}</p>` : ""}
 
-      ${solicitud.status === "aceptada"
+      ${solicitud.workerUid
         ? `<p><strong>Trabajador:</strong> ${escaparHTML(solicitud.workerName || "Asignado")}</p>`
         : ""}
 
-      ${solicitud.status === "aceptada" && auth.currentUser && (auth.currentUser.uid === solicitud.clientUid || auth.currentUser.uid === solicitud.workerUid)
+      ${["aceptada", "pendiente_confirmacion", "completada"].includes(solicitud.status) && auth.currentUser && (auth.currentUser.uid === solicitud.clientUid || auth.currentUser.uid === solicitud.workerUid)
         ? `<button class="btn-enviar" type="button" data-chat-solicitud="${escaparHTML(id)}">Abrir chat privado</button>`
+        : ""}
+
+      ${esTrabajador && solicitud.status === "aceptada" && auth.currentUser?.uid === solicitud.workerUid
+        ? `<button class="btn-enviar" type="button" data-finalizar-solicitud="${escaparHTML(id)}">Marcar servicio como terminado</button>`
+        : ""}
+
+      ${!esTrabajador && solicitud.status === "pendiente_confirmacion" && auth.currentUser?.uid === solicitud.clientUid
+        ? `<button class="btn-enviar" type="button" data-confirmar-solicitud="${escaparHTML(id)}">Confirmar servicio completado</button>`
         : ""}
 
       ${esTrabajador && solicitud.status === "publicada"
@@ -492,6 +518,45 @@ async function cargarMisTrabajosTrabajador() {
       <h2>No se pudieron cargar tus trabajos</h2>
       <p>${escaparHTML(error.message)}</p>
     `;
+  }
+}
+
+/* FINALIZAR Y CONFIRMAR SERVICIO */
+async function cambiarEstadoServicio(id, accion) {
+  if (!auth.currentUser) return;
+  const refSolicitud = doc(db, "solicitudes", id);
+  try {
+    await runTransaction(db, async transaction => {
+      const snap = await transaction.get(refSolicitud);
+      if (!snap.exists()) throw new Error("La solicitud ya no existe.");
+      const datos = snap.data();
+      const uid = auth.currentUser.uid;
+
+      if (accion === "finalizar") {
+        if (perfilActual?.rol !== "trabajador" || datos.workerUid !== uid || datos.status !== "aceptada") {
+          throw new Error("No puedes finalizar esta solicitud.");
+        }
+        transaction.update(refSolicitud, {
+          status: "pendiente_confirmacion",
+          workerFinishedAt: serverTimestamp()
+        });
+      } else {
+        if (perfilActual?.rol !== "cliente" || datos.clientUid !== uid || datos.status !== "pendiente_confirmacion") {
+          throw new Error("No puedes confirmar esta solicitud.");
+        }
+        transaction.update(refSolicitud, {
+          status: "completada",
+          clientConfirmedAt: serverTimestamp()
+        });
+      }
+    });
+    if (perfilActual?.rol === "trabajador") await cargarMisTrabajosTrabajador();
+    else await cargarMisSolicitudes();
+  } catch (error) {
+    console.error("Error al actualizar el servicio:", error);
+    alert(error.message || "No se pudo actualizar el servicio.");
+    if (perfilActual?.rol === "trabajador") await cargarMisTrabajosTrabajador();
+    else await cargarMisSolicitudes();
   }
 }
 
