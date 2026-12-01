@@ -452,7 +452,7 @@ async function cargarSolicitudesTrabajador() {
 
       <div class="fixia-panel-botones">
         <button class="btn-enviar" id="btnDisponibles">Solicitudes disponibles</button>
-        <button class="btn-enviar" id="btnMisTrabajos">Mis trabajos aceptados</button>
+        <button class="btn-enviar" id="btnMisTrabajos">Mis trabajos</button>
       </div>
 
       <p>Especialidad: ${escaparHTML(perfilActual.especialidad || "No indicada")}</p>
@@ -479,7 +479,7 @@ async function cargarMisTrabajosTrabajador() {
 
   mostrarGeneral(`
     <span class="etiqueta">PANEL DEL TRABAJADOR</span>
-    <h2>Mis trabajos aceptados</h2>
+    <h2>Mis trabajos</h2>
     <p>Cargando tus trabajos...</p>
   `);
 
@@ -487,7 +487,7 @@ async function cargarMisTrabajosTrabajador() {
     const q = query(
       collection(db, "solicitudes"),
       where("workerUid", "==", auth.currentUser.uid),
-      where("status", "in", ["aceptada", "pendiente_confirmacion"])
+      where("status", "in", ["aceptada", "pendiente_confirmacion", "completada"])
     );
 
     const resultado = await getDocs(q);
@@ -498,11 +498,11 @@ async function cargarMisTrabajosTrabajador() {
 
     contenidoGeneral.innerHTML = `
       <span class="etiqueta">PANEL DEL TRABAJADOR</span>
-      <h2>Mis trabajos aceptados</h2>
+      <h2>Mis trabajos</h2>
 
       <div class="fixia-panel-botones">
         <button class="btn-enviar" id="btnDisponibles">Solicitudes disponibles</button>
-        <button class="btn-enviar" id="btnMisTrabajos">Mis trabajos aceptados</button>
+        <button class="btn-enviar" id="btnMisTrabajos">Mis trabajos</button>
       </div>
 
       ${tarjetas || "<p>Aún no has aceptado ningún trabajo.</p>"}
@@ -959,7 +959,7 @@ function actualizarNavegacion(user, perfil) {
               </button>
 
               <button class="btn-enviar" id="abrirMisTrabajos">
-                Mis trabajos aceptados
+                Mis trabajos
               </button>
             `
             : `
