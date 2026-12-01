@@ -16,6 +16,10 @@ import {
   writeBatch,
   collection,
   getDocs,
+  addDoc,
+  onSnapshot,
+  orderBy,
+  limit,
   serverTimestamp,
   setDoc,
   query,
@@ -64,9 +68,16 @@ const contenidoGeneral = $("#contenidoGeneral");
 
 contenidoGeneral.addEventListener("submit", async evento => {
   if (evento.target?.id === "formSolicitud") await publicarSolicitud(evento);
+  if (evento.target?.id === "formChat") await enviarMensajeChat(evento);
 });
 
 contenidoGeneral.addEventListener("click", async evento => {
+  const botonChat = evento.target.closest("[data-chat-solicitud]");
+  if (botonChat) {
+    await abrirChatSolicitud(botonChat.dataset.chatSolicitud);
+    return;
+  }
+
   const aceptar = evento.target.closest("[data-aceptar-solicitud]");
   if (aceptar) {
     aceptar.disabled = true;
@@ -304,12 +315,89 @@ function tarjetaSolicitud(id, solicitud, esTrabajador) {
         ? `<p><strong>Trabajador:</strong> ${escaparHTML(solicitud.workerName || "Asignado")}</p>`
         : ""}
 
+      ${solicitud.status === "aceptada" && auth.currentUser && (auth.currentUser.uid === solicitud.clientUid || auth.currentUser.uid === solicitud.workerUid)
+        ? `<button class="btn-enviar" type="button" data-chat-solicitud="${escaparHTML(id)}">Abrir chat privado</button>`
+        : ""}
+
       ${esTrabajador && solicitud.status === "publicada"
         ? `<button class="btn-enviar" data-aceptar-solicitud="${escaparHTML(id)}">Aceptar solicitud</button>`
         : ""}
     </article>
   `;
 }
+/* CHAT PRIVADO CLIENTE-TRABAJADOR */
+let cancelarEscuchaChat = null;
+let solicitudChatActualId = null;
+
+async function abrirChatSolicitud(solicitudId) {
+  if (!auth.currentUser) return;
+  if (cancelarEscuchaChat) cancelarEscuchaChat();
+  solicitudChatActualId = solicitudId;
+  mostrarGeneral("<span class=\"etiqueta\">CHAT PRIVADO</span><h2>Conversación</h2><p>Cargando...</p>");
+  try {
+    const ref = doc(db, "solicitudes", solicitudId);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) throw new Error("La solicitud ya no existe.");
+    const solicitud = snap.data();
+    const uid = auth.currentUser.uid;
+    if (solicitud.status !== "aceptada" || (uid !== solicitud.clientUid && uid !== solicitud.workerUid)) {
+      throw new Error("Solo el cliente y el trabajador asignado pueden acceder a esta conversación.");
+    }
+    contenidoGeneral.innerHTML = "<span class=\"etiqueta\">CHAT PRIVADO</span><h2>" + escaparHTML(solicitud.title || "Servicio FIXIA") + "</h2><p>" + escaparHTML(solicitud.category || "") + " · " + escaparHTML(solicitud.location || "") + "</p><div id=\"fixiaMensajes\" class=\"fixia-chat-mensajes\"></div><form id=\"formChat\" class=\"fixia-chat-form\"><label for=\"textoChat\">Escribe un mensaje</label><textarea id=\"textoChat\" rows=\"2\" maxlength=\"1000\" required placeholder=\"Coordina los detalles del servicio...\"></textarea><button class=\"btn-enviar\" id=\"enviarChat\" type=\"submit\">Enviar mensaje</button></form>";
+    const q = query(collection(db, "solicitudes", solicitudId, "mensajes"), orderBy("createdAt", "asc"), limit(100));
+    cancelarEscuchaChat = onSnapshot(q, resultado => {
+      const lista = $("#fixiaMensajes");
+      if (!lista) return;
+      lista.innerHTML = "";
+      if (resultado.empty) lista.textContent = "Aún no hay mensajes. Inicia la conversación.";
+      resultado.forEach(documento => {
+        const m = documento.data();
+        const item = document.createElement("article");
+        item.className = "fixia-chat-mensaje" + (m.senderUid === uid ? " propio" : "");
+        const nombre = document.createElement("strong");
+        nombre.textContent = m.senderName || "Usuario";
+        const texto = document.createElement("p");
+        texto.textContent = m.text || "";
+        item.append(nombre, texto);
+        lista.append(item);
+      });
+      lista.scrollTop = lista.scrollHeight;
+    }, error => {
+      console.error("Error al cargar el chat:", error);
+      const lista = $("#fixiaMensajes");
+      if (lista) lista.textContent = "No se pudo cargar el chat. Revisa las reglas de Firestore.";
+    });
+  } catch (error) {
+    mostrarGeneral("<h2>No se pudo abrir el chat</h2><p>" + escaparHTML(error.message) + "</p>");
+  }
+}
+
+async function enviarMensajeChat(evento) {
+  evento.preventDefault();
+  const campo = $("#textoChat");
+  const boton = $("#enviarChat");
+  const texto = campo.value.trim();
+  if (!texto || !auth.currentUser || !solicitudChatActualId) return;
+  boton.disabled = true;
+  try {
+    const solicitudRef = doc(db, "solicitudes", solicitudChatActualId);
+    const solicitudSnap = await getDoc(solicitudRef);
+    if (!solicitudSnap.exists()) throw new Error("La solicitud ya no existe.");
+    const solicitud = solicitudSnap.data();
+    const uid = auth.currentUser.uid;
+    if (solicitud.status !== "aceptada" || (uid !== solicitud.clientUid && uid !== solicitud.workerUid)) throw new Error("No tienes permiso para enviar mensajes.");
+    await addDoc(collection(db, "solicitudes", solicitudChatActualId, "mensajes"), { senderUid: uid, senderName: perfilActual?.nombre || auth.currentUser.displayName || "Usuario FIXIA", text: texto, createdAt: serverTimestamp() });
+    campo.value = "";
+  } catch (error) {
+    console.error(error);
+    alert("No se pudo enviar el mensaje. Verifica las reglas de Firestore.");
+  } finally {
+    if (boton.isConnected) boton.disabled = false;
+  }
+}
+
+/* FIN DEL CHAT PRIVADO */
+
 /* SOLICITUDES DISPONIBLES DEL TRABAJADOR */
 async function cargarSolicitudesTrabajador() {
   if (!auth.currentUser || perfilActual?.rol !== "trabajador") return;
