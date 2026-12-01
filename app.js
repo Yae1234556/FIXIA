@@ -1199,12 +1199,17 @@ $$(".btn-plan").forEach(boton => {
 
       <h2>Plan ${escaparHTML(plan)}</h2>
 
-      <p>Has seleccionado el plan ${escaparHTML(plan)}.</p>
-
-      <p>
-        Esta opción forma parte de la propuesta informativa de FIXIA.
-        Las condiciones y los precios todavía no están definidos.
-      </p>
+      ${plan === "Básico" ? `
+        <h3>S/ 0 · Gratis</h3>
+        <ul><li>Registro gratuito</li><li>Perfil profesional básico</li><li>Una categoría de servicio</li><li>Información de contacto</li><li>Acceso a la plataforma y posibilidad de recibir solicitudes</li></ul>
+      ` : plan === "Plus" ? `
+        <h3>S/ 19.90 mensual · S/ 199 anual</h3>
+        <ul><li>Todos los beneficios Básico</li><li>Mayor visibilidad en categoría</li><li>Hasta 5 fotografías de trabajos</li><li>Perfil profesional ampliado</li><li>Distintivo PLUS</li><li>Estadísticas de visitas</li><li>20% de descuento el primer mes</li></ul>
+      ` : `
+        <h3>S/ 34.90 mensual · S/ 349 anual</h3>
+        <ul><li>Todos los beneficios Plus</li><li>Posicionamiento destacado en búsquedas</li><li>Hasta 12 fotografías</li><li>Portafolio profesional completo</li><li>Distintivo PREMIUM</li><li>Estadísticas avanzadas</li><li>Soporte prioritario</li><li>30% de descuento el primer mes</li></ul>
+      `}
+      <p class="nota">La promoción de lanzamiento no es acumulable con otras ofertas. La contratación y el cobro se habilitarán cuando se integre una pasarela de pago.</p>
 
       <button class="btn-enviar" id="cerrarPlan">
         Entendido
