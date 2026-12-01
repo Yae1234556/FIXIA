@@ -20,19 +20,12 @@ import {
   setDoc,
   query,
   where,
-  updateDoc,
   runTransaction
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-import {
-  getStorage,
-  ref as storageRef,
-  uploadBytes,
-  getDownloadURL
-} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-storage.js";
 
 /* CONFIGURACIÓN DE FIREBASE */
 const firebaseConfig = {
-  apiKey: "AIzaSyB2AP9qXTG94V6USghdC4iqxuDy1zZNrg",
+  apiKey: "AIzaSyB2AP9qXTG94V6US8ghdC4iqxuDy1zZNrg",
   authDomain: "fixia-5e65f.firebaseapp.com",
   projectId: "fixia-5e65f",
   storageBucket: "fixia-5e65f.firebasestorage.app",
@@ -43,7 +36,6 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
-const storage = getStorage(app);
 const proveedorGoogle = new GoogleAuthProvider();
 proveedorGoogle.setCustomParameters({ prompt: "select_account" });
 
@@ -137,84 +129,82 @@ function solicitarServicio(categoria = "") {
 }
 
 function abrirFormularioSolicitud(categoria = "") {
-  const opciones = ["Electricidad", "Gasfitería", "Carpintería", "Computación", "Limpieza", "Albañilería"];
-  const opcionesHTML = opciones.map(op => `<option value="${op}" ${op === categoria ? "selected" : ""}>${op}</option>`).join("");
+  const opciones = [
+    "Gasfitería",
+    "Electricidad",
+    "Pintura",
+    "Reparaciones generales",
+    "Limpieza",
+    "Carpintería",
+    "Jardinería",
+    "Cámaras y seguridad"
+  ];
+
+  const opcionesHTML = opciones.map(op =>
+    `<option value="${escaparHTML(op)}" ${op === categoria ? "selected" : ""}>${escaparHTML(op)}</option>`
+  ).join("");
+
   mostrarGeneral(`
     <span class="etiqueta">NUEVA SOLICITUD</span>
     <h2>Cuéntanos qué problema tienes</h2>
-    <p>Describe lo que necesitas. Los trabajadores de esta categoría podrán revisar tu solicitud y las imágenes o videos antes de aceptarla.</p>
+    <p>Describe lo que necesitas para que los trabajadores de esa categoría puedan revisar tu solicitud.</p>
+
     <form id="formSolicitud" class="fixia-form-solicitud">
       <label for="solCategoria">Categoría del servicio</label>
       <select id="solCategoria" required>${opcionesHTML}</select>
+
       <label for="solTitulo">Título del problema</label>
-      <input id="solTitulo" type="text" maxlength="90" placeholder="Ej. Fuga de agua debajo del lavadero" required>
+      <input id="solTitulo" type="text" maxlength="90"
+        placeholder="Ej. Fuga de agua debajo del lavadero" required>
+
       <label for="solDescripcion">Describe el problema</label>
-      <textarea id="solDescripcion" rows="5" maxlength="1500" placeholder="Explica qué ocurrió, desde cuándo y qué necesitas reparar..." required></textarea>
+      <textarea id="solDescripcion" rows="5" maxlength="1500"
+        placeholder="Explica qué ocurrió y qué necesitas reparar..." required></textarea>
+
       <label for="solUbicacion">Ubicación del servicio</label>
-      <input id="solUbicacion" type="text" maxlength="160" placeholder="Ej. Chimbote, urbanización, referencia" required>
+      <input id="solUbicacion" type="text" maxlength="160"
+        placeholder="Ej. Chimbote, urbanización y referencia" required>
+
       <label for="solTelefono">Teléfono de contacto</label>
-      <input id="solTelefono" type="tel" maxlength="25" value="${escaparHTML(perfilActual.telefono || "")}" placeholder="Tu número de contacto" required>
-      <label for="solArchivos">Fotos o videos del problema</label>
-      <input id="solArchivos" type="file" accept="image/*,video/*" multiple>
-      <small class="fixia-ayuda">Puedes adjuntar hasta 5 archivos. Máximo 20 MB por archivo. Se aceptan fotos y videos.</small>
-      <div id="solPreview" class="fixia-preview"></div>
+      <input id="solTelefono" type="tel" maxlength="25"
+        value="${escaparHTML(perfilActual.telefono || "")}"
+        placeholder="Tu número de contacto" required>
+
+      <p class="fixia-ayuda">Por ahora, las solicitudes se publican sin fotos ni videos para mantener el servicio en el plan gratuito.</p>
       <p id="solMensaje" class="mensaje-cuenta" role="status"></p>
+
       <button class="btn-enviar" id="publicarSolicitud" type="submit">Publicar solicitud</button>
     </form>
   `);
-  prepararVistaPreviaSolicitud();
-}
-
-function prepararVistaPreviaSolicitud() {
-  const selector = $("#solArchivos");
-  selector.addEventListener("change", () => {
-    const archivos = [...selector.files];
-    const preview = $("#solPreview");
-    if (archivos.length > 5) {
-      selector.value = "";
-      preview.innerHTML = "<p class=\"mensaje-cuenta\">Solo puedes adjuntar hasta 5 archivos.</p>";
-      return;
-    }
-    preview.innerHTML = "";
-    archivos.forEach(archivo => {
-      const item = document.createElement("div");
-      item.className = "fixia-archivo-item";
-      item.textContent = `${archivo.type.startsWith("video/") ? "🎥" : "🖼️"} ${archivo.name} (${(archivo.size / 1024 / 1024).toFixed(1)} MB)`;
-      preview.append(item);
-    });
-  });
 }
 
 async function publicarSolicitud(evento) {
   evento.preventDefault();
+
   const boton = $("#publicarSolicitud");
   const mensaje = $("#solMensaje");
-  const archivos = [...$("#solArchivos").files];
   const categoria = $("#solCategoria").value;
   const titulo = $("#solTitulo").value.trim();
   const descripcion = $("#solDescripcion").value.trim();
   const ubicacion = $("#solUbicacion").value.trim();
   const telefono = $("#solTelefono").value.trim();
 
-  if (archivos.length > 5) {
-    mensaje.textContent = "Solo puedes adjuntar hasta 5 archivos.";
-    return;
-  }
-  const noValidos = archivos.find(f => !(f.type.startsWith("image/") || f.type.startsWith("video/")) || f.size > 20 * 1024 * 1024);
-  if (noValidos) {
-    mensaje.textContent = "Cada archivo debe ser una foto o video y pesar como máximo 20 MB.";
-    return;
-  }
   if (!auth.currentUser || perfilActual?.rol !== "cliente") {
     mensaje.textContent = "Inicia sesión con una cuenta de cliente para publicar.";
     return;
   }
 
+  if (!titulo || !descripcion || !ubicacion || !telefono) {
+    mensaje.textContent = "Completa todos los campos.";
+    return;
+  }
+
   boton.disabled = true;
-  mensaje.textContent = "Publicando tu solicitud... No cierres esta ventana.";
-  let solicitudRef;
+  mensaje.textContent = "Publicando tu solicitud...";
+
   try {
-    solicitudRef = doc(collection(db, "solicitudes"));
+    const solicitudRef = doc(collection(db, "solicitudes"));
+
     await setDoc(solicitudRef, {
       clientUid: auth.currentUser.uid,
       clientName: perfilActual.nombre || auth.currentUser.displayName || "Cliente FIXIA",
@@ -223,37 +213,25 @@ async function publicarSolicitud(evento) {
       description: descripcion,
       location: ubicacion,
       phone: telefono,
-      status: "subiendo",
-      media: [],
+      status: "publicada",
       createdAt: serverTimestamp(),
       workerUid: null,
       workerName: null
     });
 
-    const media = [];
-    for (let i = 0; i < archivos.length; i++) {
-      const archivo = archivos[i];
-      const nombreSeguro = archivo.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-90);
-      const ruta = `solicitudes/${auth.currentUser.uid}/${solicitudRef.id}/${i}_${Date.now()}_${nombreSeguro}`;
-      const archivoRef = storageRef(storage, ruta);
-      const subida = await uploadBytes(archivoRef, archivo, { contentType: archivo.type });
-      const url = await getDownloadURL(subida.ref);
-            media.push({ name: archivo.name, type: archivo.type, url, path: ruta });
-    }
-
-    await updateDoc(solicitudRef, { media, status: "publicada", publishedAt: serverTimestamp() });
     mostrarGeneral(`
       <span class="etiqueta">SOLICITUD PUBLICADA</span>
       <h2>¡Tu problema ya está publicado!</h2>
-      <p>Los trabajadores de <strong>${escaparHTML(categoria)}</strong> pueden revisar tu descripción y los archivos adjuntos, y aceptar la solicitud si pueden ayudarte.</p>
+      <p>Los trabajadores de <strong>${escaparHTML(categoria)}</strong> podrán revisar tu solicitud y aceptar el trabajo.</p>
       <button class="btn-enviar" id="verMisSolicitudes">Ver mis solicitudes</button>
     `);
+
     $("#verMisSolicitudes").addEventListener("click", cargarMisSolicitudes);
   } catch (error) {
     console.error("Error al publicar solicitud:", error);
-    mensaje.textContent = error.code === "storage/unauthorized" || error.code === "permission-denied"
-      ? "Firebase bloqueó el envío. Revisa las reglas de Firestore y Storage indicadas en las instrucciones."
-      : `No se pudo publicar (${error.code || "error"}). Revisa tu conexión e inténtalo otra vez.`;
+    mensaje.textContent = error.code === "permission-denied"
+      ? "Firebase rechazó la publicación. Hay que revisar las reglas de Firestore."
+      : `No se pudo publicar (${error.code || "error"}). Revisa tu conexión e inténtalo nuevamente.`;
     boton.disabled = false;
   }
 }
@@ -273,18 +251,22 @@ async function cargarMisSolicitudes() {
 }
 
 function tarjetaSolicitud(id, solicitud, esTrabajador) {
-  const estado = solicitud.status === "aceptada" ? "Aceptada" : solicitud.status === "publicada" ? "Disponible" : "En proceso";
-  const archivos = (solicitud.media || []).map(archivo => archivo.type?.startsWith("video/")
-    ? `<video controls preload="metadata" src="${escaparHTML(archivo.url)}"></video>`
-    : `<a href="${escaparHTML(archivo.url)}" target="_blank" rel="noopener"><img src="${escaparHTML(archivo.url)}" alt="Imagen del problema"></a>`).join("");
+  const estado = solicitud.status === "aceptada"
+    ? "Aceptada"
+    : solicitud.status === "publicada"
+      ? "Disponible"
+      : "En proceso";
+
   return `<article class="fixia-solicitud-card">
-    <div class="fixia-solicitud-top"><span class="especialidad">${escaparHTML(solicitud.category || "Servicio")}</span><span class="fixia-estado">${estado}</span></div>
+    <div class="fixia-solicitud-top">
+      <span class="especialidad">${escaparHTML(solicitud.category || "Servicio")}</span>
+      <span class="fixia-estado">${estado}</span>
+    </div>
     <h3>${escaparHTML(solicitud.title || "Problema reportado")}</h3>
     <p>${escaparHTML(solicitud.description || "")}</p>
     <p><strong>Ubicación:</strong> ${escaparHTML(solicitud.location || "No indicada")}</p>
     <p><strong>Contacto:</strong> ${escaparHTML(solicitud.phone || "No indicado")}</p>
     ${esTrabajador ? `<p><strong>Cliente:</strong> ${escaparHTML(solicitud.clientName || "Cliente FIXIA")}</p>` : ""}
-    <div class="fixia-media-grid">${archivos}</div>
     ${solicitud.status === "aceptada" ? `<p><strong>Trabajador:</strong> ${escaparHTML(solicitud.workerName || "Asignado")}</p>` : ""}
     ${esTrabajador && solicitud.status === "publicada" ? `<button class="btn-enviar" data-aceptar-solicitud="${escaparHTML(id)}">Aceptar solicitud</button>` : ""}
   </article>`;
@@ -333,7 +315,6 @@ async function aceptarSolicitud(id) {
     $("#volverSolicitudes").addEventListener("click", cargarSolicitudesTrabajador);
   }
 }
-
 function abrirAcceso() {
   modalAcceso.classList.add("visible");
   seleccionRol.classList.remove("oculto");
@@ -398,6 +379,7 @@ function cambiarModo(modo) {
   $("#mensajeCuenta").textContent = "";
   $("#mensajeCuenta").className = "mensaje-cuenta";
 }
+
 $("#modoRegistro").addEventListener("click", () => cambiarModo("registro"));
 $("#modoLogin").addEventListener("click", () => cambiarModo("login"));
 
@@ -606,7 +588,6 @@ function actualizarNavegacion(user, perfil) {
     };
   }
 }
-
 onAuthStateChanged(auth, async user => {
   usuarioActual = user;
   if (!user) {
@@ -617,7 +598,7 @@ onAuthStateChanged(auth, async user => {
 
   try {
     const snap = await getDoc(doc(db, "usuarios", user.uid));
-        perfilActual = snap.exists() ? snap.data() : null;
+    perfilActual = snap.exists() ? snap.data() : null;
     if (perfilActual?.rol === "trabajador") {
       const trabajadorSnap = await getDoc(doc(db, "trabajadores_publicos", user.uid));
       if (trabajadorSnap.exists()) perfilActual = { ...perfilActual, ...trabajadorSnap.data() };
@@ -736,6 +717,7 @@ categorias.forEach(categoria => {
     solicitarServicio(seleccion);
   });
 });
+
 /* PERFILES DE EJEMPLO */
 const perfiles = {
   "Carlos Ramírez": {
@@ -834,13 +816,9 @@ estilosSolicitudes.textContent = `
   .fixia-form-solicitud input, .fixia-form-solicitud select, .fixia-form-solicitud textarea { width:100%; box-sizing:border-box; padding:12px; border:1px solid #d7dce5; border-radius:10px; font:inherit; background:#fff; color:#172033; }
   .fixia-form-solicitud textarea { resize:vertical; }
   .fixia-ayuda { color:#687386; font-size:.85rem; }
-  .fixia-preview { display:grid; gap:6px; }
-  .fixia-archivo-item { padding:8px 10px; background:#f2f5fa; border-radius:8px; overflow-wrap:anywhere; font-size:.9rem; }
   .fixia-solicitud-card { border:1px solid #e0e5ed; border-radius:14px; padding:16px; margin:14px 0; background:#fff; }
   .fixia-solicitud-top { display:flex; justify-content:space-between; align-items:center; gap:8px; }
   .fixia-estado { font-size:.8rem; border-radius:20px; padding:5px 10px; background:#eaf2ff; color:#2454a6; }
-  .fixia-media-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:8px; margin:12px 0; }
-  .fixia-media-grid img, .fixia-media-grid video { width:100%; max-height:220px; object-fit:cover; border-radius:9px; background:#eef1f5; }
   #publicarSolicitud:disabled { opacity:.6; cursor:wait; }
 `;
 document.head.append(estilosSolicitudes);
