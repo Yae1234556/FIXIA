@@ -366,7 +366,7 @@ async function abrirChatSolicitud(solicitudId) {
     if (!snap.exists()) throw new Error("La solicitud ya no existe.");
     const solicitud = snap.data();
     const uid = auth.currentUser.uid;
-    if (solicitud.status !== "aceptada" || (uid !== solicitud.clientUid && uid !== solicitud.workerUid)) {
+    if (!["aceptada", "pendiente_confirmacion", "completada"].includes(solicitud.status) || (uid !== solicitud.clientUid && uid !== solicitud.workerUid)) {
       throw new Error("Solo el cliente y el trabajador asignado pueden acceder a esta conversación.");
     }
     contenidoGeneral.innerHTML = "<span class=\"etiqueta\">CHAT PRIVADO</span><h2>" + escaparHTML(solicitud.title || "Servicio FIXIA") + "</h2><p>" + escaparHTML(solicitud.category || "") + " · " + escaparHTML(solicitud.location || "") + "</p><div id=\"fixiaMensajes\" class=\"fixia-chat-mensajes\"></div><form id=\"formChat\" class=\"fixia-chat-form\"><label for=\"textoChat\">Escribe un mensaje</label><textarea id=\"textoChat\" rows=\"2\" maxlength=\"1000\" required placeholder=\"Coordina los detalles del servicio...\"></textarea><button class=\"btn-enviar\" id=\"enviarChat\" type=\"submit\">Enviar mensaje</button></form>";
@@ -411,7 +411,7 @@ async function enviarMensajeChat(evento) {
     if (!solicitudSnap.exists()) throw new Error("La solicitud ya no existe.");
     const solicitud = solicitudSnap.data();
     const uid = auth.currentUser.uid;
-    if (solicitud.status !== "aceptada" || (uid !== solicitud.clientUid && uid !== solicitud.workerUid)) throw new Error("No tienes permiso para enviar mensajes.");
+    if (!["aceptada", "pendiente_confirmacion", "completada"].includes(solicitud.status) || (uid !== solicitud.clientUid && uid !== solicitud.workerUid)) throw new Error("No tienes permiso para enviar mensajes.");
     await addDoc(collection(db, "solicitudes", solicitudChatActualId, "mensajes"), { senderUid: uid, senderName: perfilActual?.nombre || auth.currentUser.displayName || "Usuario FIXIA", text: texto, createdAt: serverTimestamp() });
     campo.value = "";
   } catch (error) {
@@ -487,7 +487,7 @@ async function cargarMisTrabajosTrabajador() {
     const q = query(
       collection(db, "solicitudes"),
       where("workerUid", "==", auth.currentUser.uid),
-      where("status", "==", "aceptada")
+      where("status", "in", ["aceptada", "pendiente_confirmacion"])
     );
 
     const resultado = await getDocs(q);
