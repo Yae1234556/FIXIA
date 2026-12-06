@@ -26,8 +26,9 @@ La cuenta de servicio se crea desde Google Cloud / Firebase. No uses una clave d
 
 ## Flujo implementado
 
-1. El trabajador marca el servicio como terminado.
-2. El cliente introduce el monto acordado y crea una order de prueba.
+1. Antes de finalizar, el trabajador registra el monto que acordó con el cliente.
+2. El trabajador marca el servicio como terminado y FIXIA guarda ese monto.
+3. El cliente crea una order de prueba por el monto registrado.
 3. FIXIA redirige a \`checkout_url\` de Mercado Pago.
 4. Al volver, el cliente pulsa **Verificar pago**. El servidor consulta la order directamente a Mercado Pago.
 5. Solo si el importe coincide y la transacción figura como procesada y acreditada, FIXIA permite confirmar el servicio.
