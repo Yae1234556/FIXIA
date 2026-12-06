@@ -354,39 +354,39 @@ function tarjetaSolicitud(id, solicitud, esTrabajador) {
           : "<button class='btn-enviar' type='button' data-pagar-solicitud='" + escaparHTML(id) + "'>Pagar servicio</button>")
     : "";
 
-  return \`
+  return `
     <article class="fixia-solicitud-card">
       <div class="fixia-solicitud-top">
-        <span class="especialidad">\${escaparHTML(solicitud.category || "Servicio")}</span>
-        <span class="fixia-estado">\${estado}</span>
+        <span class="especialidad">${escaparHTML(solicitud.category || "Servicio")}</span>
+        <span class="fixia-estado">${estado}</span>
       </div>
 
-      <h3>\${escaparHTML(solicitud.title || "Problema reportado")}</h3>
-      <p>\${escaparHTML(solicitud.description || "")}</p>
-      <p><strong>Ubicación:</strong> \${escaparHTML(solicitud.location || "No indicada")}</p>
-      <p><strong>Contacto:</strong> \${escaparHTML(solicitud.phone || "No indicado")}</p>
+      <h3>${escaparHTML(solicitud.title || "Problema reportado")}</h3>
+      <p>${escaparHTML(solicitud.description || "")}</p>
+      <p><strong>Ubicación:</strong> ${escaparHTML(solicitud.location || "No indicada")}</p>
+      <p><strong>Contacto:</strong> ${escaparHTML(solicitud.phone || "No indicado")}</p>
 
-      \${esTrabajador ? \`<p><strong>Cliente:</strong> \${escaparHTML(solicitud.clientName || "Cliente FIXIA")}</p>\` : ""}
+      ${esTrabajador ? `<p><strong>Cliente:</strong> ${escaparHTML(solicitud.clientName || "Cliente FIXIA")}</p>` : ""}
 
-      \${solicitud.workerUid
-        ? \`<p><strong>Trabajador:</strong> \${escaparHTML(solicitud.workerName || "Asignado")}</p>\`
+      ${solicitud.workerUid
+        ? `<p><strong>Trabajador:</strong> ${escaparHTML(solicitud.workerName || "Asignado")}</p>`
         : ""}
 
-      \${["aceptada", "pendiente_confirmacion", "completada"].includes(solicitud.status) && auth.currentUser && (auth.currentUser.uid === solicitud.clientUid || auth.currentUser.uid === solicitud.workerUid)
-        ? \`<button class="btn-enviar" type="button" data-chat-solicitud="\${escaparHTML(id)}">Abrir chat privado</button>\`
+      ${["aceptada", "pendiente_confirmacion", "completada"].includes(solicitud.status) && auth.currentUser && (auth.currentUser.uid === solicitud.clientUid || auth.currentUser.uid === solicitud.workerUid)
+        ? `<button class="btn-enviar" type="button" data-chat-solicitud="${escaparHTML(id)}">Abrir chat privado</button>`
         : ""}
 
-      \${esTrabajador && solicitud.status === "aceptada" && auth.currentUser?.uid === solicitud.workerUid
-        ? \`<button class="btn-enviar" type="button" data-finalizar-solicitud="\${escaparHTML(id)}">Marcar servicio como terminado</button>\`
+      ${esTrabajador && solicitud.status === "aceptada" && auth.currentUser?.uid === solicitud.workerUid
+        ? `<button class="btn-enviar" type="button" data-finalizar-solicitud="${escaparHTML(id)}">Marcar servicio como terminado</button>`
         : ""}
 
-      \${accionesPago}
+      ${accionesPago}
 
-      \${esTrabajador && solicitud.status === "publicada"
-        ? \`<button class="btn-enviar" data-aceptar-solicitud="\${escaparHTML(id)}">Aceptar solicitud</button>\`
+      ${esTrabajador && solicitud.status === "publicada"
+        ? `<button class="btn-enviar" data-aceptar-solicitud="${escaparHTML(id)}">Aceptar solicitud</button>`
         : ""}
     </article>
-  \`;
+  `;
 }
 /* CHAT PRIVADO CLIENTE-TRABAJADOR */
 let cancelarEscuchaChat = null;
