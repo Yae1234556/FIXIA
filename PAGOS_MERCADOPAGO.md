@@ -18,6 +18,8 @@ La cuenta de servicio se crea desde Google Cloud / Firebase. No uses una clave d
 
 ## Configuración de Mercado Pago
 
+Primero abre el Pull Request y espera a que Vercel genere la vista previa. Usa ese dominio tanto en `FIXIA_BASE_URL` como en la URL del Webhook.
+
 1. Abre tu aplicación FIXIA en Mercado Pago Developers.
 2. Copia el Access Token de prueba, no el de producción.
 3. En Webhooks, selecciona el entorno **Prueba** y el evento **Order**.
