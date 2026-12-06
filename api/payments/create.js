@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import {
   send, requireMethod, verifyFirebaseUser, firestoreGet, firestoreSet
-} from "../_lib/payments.js";
+} from "../../lib/payments.js";
 
 export default async function handler(req, res) {
   if (!requireMethod(req, res, "POST")) return;
