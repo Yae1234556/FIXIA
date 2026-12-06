@@ -34,7 +34,10 @@ export default async function handler(req, res) {
       });
     }
 
-    const siteUrl = (process.env.FIXIA_BASE_URL || "https://fixia-eight.vercel.app").replace(/\/+$/, "");
+    const siteUrl = (process.env.FIXIA_BASE_URL || "").replace(/\/+$/, "");
+    if (!siteUrl.startsWith("https://")) {
+      return send(res, 503, { error: "Configura FIXIA_BASE_URL con la URL HTTPS de la vista previa de Vercel." });
+    }
     const reference = "FIXIA-" + solicitudId + "-" + crypto.randomUUID();
     const amountText = precio.toFixed(2);
     const orderPayload = {
