@@ -7,22 +7,21 @@ export default async function handler(req, res) {
   if (!requireMethod(req, res, "POST")) return;
   try {
     const user = await verifyFirebaseUser(req);
-    const { solicitudId, amount } = req.body || {};
-    const precio = Number(amount);
+    const { solicitudId } = req.body || {};
 
     if (typeof solicitudId !== "string" || !/^[A-Za-z0-9_-]{10,150}$/.test(solicitudId)) {
       return send(res, 400, { error: "Solicitud no válida." });
     }
-    if (!Number.isFinite(precio) || precio < 1 || precio > 10000) {
-      return send(res, 400, { error: "Ingresa un monto entre S/ 1 y S/ 10 000." });
-    }
-
     const solicitud = await firestoreGet("solicitudes", solicitudId);
     if (!solicitud || solicitud.clientUid !== user.uid) {
       return send(res, 404, { error: "No encontramos una solicitud de tu cuenta." });
     }
     if (solicitud.status !== "pendiente_confirmacion") {
       return send(res, 409, { error: "El trabajador todavía no ha marcado el servicio como terminado." });
+    }
+    const precio = Number(solicitud.serviceAmount);
+    if (!Number.isFinite(precio) || precio < 1 || precio > 10000) {
+      return send(res, 409, { error: "El trabajador todavía no ha registrado un monto válido para este servicio." });
     }
     if (solicitud.payment?.status === "approved") {
       return send(res, 409, { error: "Este servicio ya tiene un pago aprobado." });
