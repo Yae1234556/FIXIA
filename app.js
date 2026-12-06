@@ -76,6 +76,18 @@ contenidoGeneral.addEventListener("submit", async evento => {
 });
 
 contenidoGeneral.addEventListener("click", async evento => {
+  const pagar = evento.target.closest("[data-pagar-solicitud]");
+  if (pagar) {
+    await iniciarPagoServicio(pagar.dataset.pagarSolicitud, pagar);
+    return;
+  }
+
+  const verificarPago = evento.target.closest("[data-verificar-pago]");
+  if (verificarPago) {
+    await verificarPagoServicio(verificarPago.dataset.verificarPago, verificarPago);
+    return;
+  }
+
   const botonChat = evento.target.closest("[data-chat-solicitud]");
   if (botonChat) {
     await abrirChatSolicitud(botonChat.dataset.chatSolicitud);
@@ -92,14 +104,14 @@ contenidoGeneral.addEventListener("click", async evento => {
   const finalizar = evento.target.closest("[data-finalizar-solicitud]");
   if (finalizar) {
     finalizar.disabled = true;
-    await cambiarEstadoServicio(finalizar.dataset.finalizarSolicitud, "finalizar");
+    await finalizarServicioConPrecio(finalizar.dataset.finalizarSolicitud, finalizar);
     return;
   }
 
   const confirmar = evento.target.closest("[data-confirmar-solicitud]");
   if (confirmar) {
     confirmar.disabled = true;
-    await cambiarEstadoServicio(confirmar.dataset.confirmarSolicitud, "confirmar");
+    await confirmarServicioConPago(confirmar.dataset.confirmarSolicitud);
     return;
   }
 
@@ -319,6 +331,29 @@ function tarjetaSolicitud(id, solicitud, esTrabajador) {
           ? "Disponible"
           : "En proceso";
 
+  const pago = solicitud.payment || {};
+  const monto = Number(pago.amount || solicitud.serviceAmount || 0);
+  const pagoAprobado = pago.status === "approved";
+  const pagoPendiente = pago.status === "pending" && pago.orderId;
+  const reparto = monto > 0
+    ? "<p><strong>Trabajador (91%):</strong> S/ " + (monto * 0.91).toFixed(2) +
+      " · <strong>FIXIA (9%):</strong> S/ " + (monto * 0.09).toFixed(2) + "</p>"
+    : "";
+
+  const accionesPago = !esTrabajador && solicitud.status === "pendiente_confirmacion" &&
+    auth.currentUser?.uid === solicitud.clientUid
+    ? pagoAprobado
+      ? reparto + "<p class='mensaje-cuenta exito'>Pago de prueba aprobado por Mercado Pago.</p>" +
+        "<button class='btn-enviar' type='button' data-confirmar-solicitud='" + escaparHTML(id) + "'>Confirmar servicio completado</button>"
+      : "<p><strong>Monto acordado:</strong> S/ " + (monto > 0 ? monto.toFixed(2) : "Por definir") + "</p>" +
+        (pagoPendiente
+          ? "<p>Pago pendiente. Cuando termines en Mercado Pago, regresa y verifica el estado.</p>" +
+            "<button class='btn-enviar' type='button' data-verificar-pago='" + escaparHTML(id) + "'>Verificar pago</button>"
+          : monto > 0
+            ? "<button class='btn-enviar' type='button' data-pagar-solicitud='" + escaparHTML(id) + "'>Pagar servicio</button>"
+            : "<p>El trabajador todavía no registra el monto acordado.</p>")
+    : "";
+
   return `
     <article class="fixia-solicitud-card">
       <div class="fixia-solicitud-top">
@@ -342,12 +377,12 @@ function tarjetaSolicitud(id, solicitud, esTrabajador) {
         : ""}
 
       ${esTrabajador && solicitud.status === "aceptada" && auth.currentUser?.uid === solicitud.workerUid
-        ? `<button class="btn-enviar" type="button" data-finalizar-solicitud="${escaparHTML(id)}">Marcar servicio como terminado</button>`
+        ? `<label for="montoServicio-${escaparHTML(id)}">Monto acordado con el cliente (S/)</label>
+          <input id="montoServicio-${escaparHTML(id)}" type="number" min="1" max="10000" step="0.01" placeholder="Ejemplo: 80.00">
+          <button class="btn-enviar" type="button" data-finalizar-solicitud="${escaparHTML(id)}">Guardar monto y marcar terminado</button>`
         : ""}
 
-      ${!esTrabajador && solicitud.status === "pendiente_confirmacion" && auth.currentUser?.uid === solicitud.clientUid
-        ? `<button class="btn-enviar" type="button" data-confirmar-solicitud="${escaparHTML(id)}">Confirmar servicio completado</button>`
-        : ""}
+      ${accionesPago}
 
       ${esTrabajador && solicitud.status === "publicada"
         ? `<button class="btn-enviar" data-aceptar-solicitud="${escaparHTML(id)}">Aceptar solicitud</button>`
@@ -522,6 +557,119 @@ async function cargarMisTrabajosTrabajador() {
       <h2>No se pudieron cargar tus trabajos</h2>
       <p>${escaparHTML(error.message)}</p>
     `;
+  }
+}
+
+async function finalizarServicioConPrecio(solicitudId, boton) {
+  const campo = $("#montoServicio-" + CSS.escape(solicitudId));
+  const amount = Number(campo?.value);
+  if (!Number.isFinite(amount) || amount < 1 || amount > 10000) {
+    alert("Ingresa el monto acordado entre S/ 1 y S/ 10 000.");
+    return;
+  }
+
+  boton.disabled = true;
+  try {
+    const token = await tokenFirebaseActual();
+    const response = await fetch("/api/payments/finish", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + token
+      },
+      body: JSON.stringify({ solicitudId, amount })
+    });
+    const data = await response.json();
+    if (!response.ok || !data.success) {
+      throw new Error(data.error || "No se pudo finalizar el servicio.");
+    }
+    await cargarMisTrabajosTrabajador();
+  } catch (error) {
+    alert(error.message || "No se pudo guardar el monto del servicio.");
+    boton.disabled = false;
+  }
+}
+
+/* PAGOS DE PRUEBA CON MERCADO PAGO */
+async function tokenFirebaseActual() {
+  if (!auth.currentUser) throw new Error("Inicia sesión para continuar.");
+  return auth.currentUser.getIdToken();
+}
+
+async function iniciarPagoServicio(solicitudId, boton) {
+  boton.disabled = true;
+  try {
+    const token = await tokenFirebaseActual();
+    const response = await fetch("/api/payments/create", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + token
+      },
+      body: JSON.stringify({ solicitudId })
+    });
+    const data = await response.json();
+    if (!response.ok || !data.checkoutUrl) {
+      throw new Error(data.error || "No se pudo iniciar el pago.");
+    }
+    window.location.href = data.checkoutUrl;
+  } catch (error) {
+    alert(error.message || "No se pudo conectar con Mercado Pago.");
+    boton.disabled = false;
+  }
+}
+
+async function verificarPagoServicio(solicitudId, boton) {
+  boton.disabled = true;
+  try {
+    const token = await tokenFirebaseActual();
+    const response = await fetch("/api/payments/status", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + token
+      },
+      body: JSON.stringify({ solicitudId })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "No se pudo verificar el pago.");
+    if (data.status === "approved") {
+      alert(
+        "Pago de prueba aprobado.\\nTrabajador (91%): S/ " +
+        Number(data.workerShare).toFixed(2) +
+        "\\nFIXIA (9%): S/ " + Number(data.fixiaShare).toFixed(2)
+      );
+    } else if (data.status === "rejected") {
+      alert("Mercado Pago rechazó o canceló el pago. Puedes iniciar otro intento.");
+    } else {
+      alert("El pago todavía está pendiente. Vuelve a verificarlo en unos momentos.");
+    }
+    await cargarMisSolicitudes();
+  } catch (error) {
+    alert(error.message || "No se pudo verificar el pago.");
+    boton.disabled = false;
+  }
+}
+
+async function confirmarServicioConPago(solicitudId) {
+  try {
+    const token = await tokenFirebaseActual();
+    const response = await fetch("/api/payments/confirm", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + token
+      },
+      body: JSON.stringify({ solicitudId })
+    });
+    const data = await response.json();
+    if (!response.ok || !data.success) {
+      throw new Error(data.error || "No se pudo confirmar el servicio.");
+    }
+    await cargarMisSolicitudes();
+  } catch (error) {
+    alert(error.message || "No se pudo confirmar el servicio.");
+    await cargarMisSolicitudes();
   }
 }
 
