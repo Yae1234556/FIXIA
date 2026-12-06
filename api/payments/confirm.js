@@ -32,11 +32,15 @@ export default async function handler(req, res) {
     const order = await getMercadoPagoOrder(payment.orderId);
     if (order.external_reference !== payment.externalReference ||
         !orderIsApproved(order, Number(payment.amount))) {
+      const updatedAt = new Date().toISOString();
       await firestoreSet("pagos", payment.orderId, {
         status: "pending",
         orderStatus: order.status || "unknown",
         statusDetail: order.status_detail || "",
-        updatedAt: new Date().toISOString()
+        updatedAt
+      });
+      await firestoreSet("solicitudes", solicitudId, {
+        payment: { ...solicitud.payment, status: "pending", updatedAt }
       });
       return send(res, 409, { error: "Mercado Pago ya no muestra este pago como aprobado. Verifica el estado antes de continuar." });
     }
