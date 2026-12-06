@@ -1,5 +1,6 @@
 import {
-  send, requireMethod, verifyFirebaseUser, firestoreGet, firestoreSet
+  send, requireMethod, verifyFirebaseUser, firestoreGet, firestoreSet,
+  getMercadoPagoOrder, orderIsApproved
 } from "../../lib/payments.js";
 
 export default async function handler(req, res) {
@@ -26,6 +27,18 @@ export default async function handler(req, res) {
     if (!payment || payment.clientUid !== user.uid ||
         payment.solicitudId !== solicitudId || payment.status !== "approved") {
       return send(res, 403, { error: "No se encontró un pago aprobado para este servicio." });
+    }
+
+    const order = await getMercadoPagoOrder(payment.orderId);
+    if (order.external_reference !== payment.externalReference ||
+        !orderIsApproved(order, Number(payment.amount))) {
+      await firestoreSet("pagos", payment.orderId, {
+        status: "pending",
+        orderStatus: order.status || "unknown",
+        statusDetail: order.status_detail || "",
+        updatedAt: new Date().toISOString()
+      });
+      return send(res, 409, { error: "Mercado Pago ya no muestra este pago como aprobado. Verifica el estado antes de continuar." });
     }
 
     await firestoreSet("solicitudes", solicitudId, {
