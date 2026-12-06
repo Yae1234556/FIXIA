@@ -104,7 +104,7 @@ contenidoGeneral.addEventListener("click", async evento => {
   const finalizar = evento.target.closest("[data-finalizar-solicitud]");
   if (finalizar) {
     finalizar.disabled = true;
-    await cambiarEstadoServicio(finalizar.dataset.finalizarSolicitud, "finalizar");
+    await finalizarServicioConPrecio(finalizar.dataset.finalizarSolicitud, finalizar);
     return;
   }
 
@@ -332,7 +332,7 @@ function tarjetaSolicitud(id, solicitud, esTrabajador) {
           : "En proceso";
 
   const pago = solicitud.payment || {};
-  const monto = Number(pago.amount || 0);
+  const monto = Number(pago.amount || solicitud.serviceAmount || 0);
   const pagoAprobado = pago.status === "approved";
   const pagoPendiente = pago.status === "pending" && pago.orderId;
   const reparto = monto > 0
@@ -345,13 +345,13 @@ function tarjetaSolicitud(id, solicitud, esTrabajador) {
     ? pagoAprobado
       ? reparto + "<p class='mensaje-cuenta exito'>Pago de prueba aprobado por Mercado Pago.</p>" +
         "<button class='btn-enviar' type='button' data-confirmar-solicitud='" + escaparHTML(id) + "'>Confirmar servicio completado</button>"
-      : "<label for='montoPago-" + escaparHTML(id) + "'>Monto acordado del servicio (S/)</label>" +
-        "<input id='montoPago-" + escaparHTML(id) + "' type='number' min='1' max='10000' step='0.01' " +
-        "value='" + (monto > 0 ? monto.toFixed(2) : "") + "' placeholder='Ejemplo: 80.00'>" +
+      : "<p><strong>Monto acordado:</strong> S/ " + (monto > 0 ? monto.toFixed(2) : "Por definir") + "</p>" +
         (pagoPendiente
           ? "<p>Pago pendiente. Cuando termines en Mercado Pago, regresa y verifica el estado.</p>" +
             "<button class='btn-enviar' type='button' data-verificar-pago='" + escaparHTML(id) + "'>Verificar pago</button>"
-          : "<button class='btn-enviar' type='button' data-pagar-solicitud='" + escaparHTML(id) + "'>Pagar servicio</button>")
+          : monto > 0
+            ? "<button class='btn-enviar' type='button' data-pagar-solicitud='" + escaparHTML(id) + "'>Pagar servicio</button>"
+            : "<p>El trabajador todavía no registra el monto acordado.</p>")
     : "";
 
   return `
@@ -377,7 +377,9 @@ function tarjetaSolicitud(id, solicitud, esTrabajador) {
         : ""}
 
       ${esTrabajador && solicitud.status === "aceptada" && auth.currentUser?.uid === solicitud.workerUid
-        ? `<button class="btn-enviar" type="button" data-finalizar-solicitud="${escaparHTML(id)}">Marcar servicio como terminado</button>`
+        ? `<label for="montoServicio-${escaparHTML(id)}">Monto acordado con el cliente (S/)</label>
+          <input id="montoServicio-${escaparHTML(id)}" type="number" min="1" max="10000" step="0.01" placeholder="Ejemplo: 80.00">
+          <button class="btn-enviar" type="button" data-finalizar-solicitud="${escaparHTML(id)}">Guardar monto y marcar terminado</button>`
         : ""}
 
       ${accionesPago}
@@ -558,6 +560,36 @@ async function cargarMisTrabajosTrabajador() {
   }
 }
 
+async function finalizarServicioConPrecio(solicitudId, boton) {
+  const campo = $("#montoServicio-" + CSS.escape(solicitudId));
+  const amount = Number(campo?.value);
+  if (!Number.isFinite(amount) || amount < 1 || amount > 10000) {
+    alert("Ingresa el monto acordado entre S/ 1 y S/ 10 000.");
+    return;
+  }
+
+  boton.disabled = true;
+  try {
+    const token = await tokenFirebaseActual();
+    const response = await fetch("/api/payments/finish", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + token
+      },
+      body: JSON.stringify({ solicitudId, amount })
+    });
+    const data = await response.json();
+    if (!response.ok || !data.success) {
+      throw new Error(data.error || "No se pudo finalizar el servicio.");
+    }
+    await cargarMisTrabajosTrabajador();
+  } catch (error) {
+    alert(error.message || "No se pudo guardar el monto del servicio.");
+    boton.disabled = false;
+  }
+}
+
 /* PAGOS DE PRUEBA CON MERCADO PAGO */
 async function tokenFirebaseActual() {
   if (!auth.currentUser) throw new Error("Inicia sesión para continuar.");
@@ -565,13 +597,6 @@ async function tokenFirebaseActual() {
 }
 
 async function iniciarPagoServicio(solicitudId, boton) {
-  const campo = $("#montoPago-" + CSS.escape(solicitudId));
-  const amount = Number(campo?.value);
-  if (!Number.isFinite(amount) || amount < 1 || amount > 10000) {
-    alert("Ingresa un monto válido entre S/ 1 y S/ 10 000.");
-    return;
-  }
-
   boton.disabled = true;
   try {
     const token = await tokenFirebaseActual();
@@ -581,7 +606,7 @@ async function iniciarPagoServicio(solicitudId, boton) {
         "Content-Type": "application/json",
         Authorization: "Bearer " + token
       },
-      body: JSON.stringify({ solicitudId, amount })
+      body: JSON.stringify({ solicitudId })
     });
     const data = await response.json();
     if (!response.ok || !data.checkoutUrl) {
