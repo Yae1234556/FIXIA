@@ -135,6 +135,15 @@
           <label for="nombreCuenta">Nombre completo</label><input id="nombreCuenta" type="text" placeholder="Tu nombre completo">
           <label for="telefonoCuenta">Teléfono</label><input id="telefonoCuenta" type="tel" placeholder="Tu número de teléfono">
           <div id="camposTrabajador" class="oculto">
+            <label for="tipoProveedorCuenta">¿Cómo ofreces tus servicios?</label>
+            <select id="tipoProveedorCuenta">
+              <option value="independiente">Trabajador independiente</option>
+              <option value="empresa">Empresa</option>
+            </select>
+            <div id="camposEmpresaCuenta" class="oculto">
+              <label for="nombreEmpresaCuenta">Nombre comercial de la empresa</label>
+              <input id="nombreEmpresaCuenta" type="text" maxlength="80" placeholder="Ej. ElectroSol">
+            </div>
             <label for="especialidadCuenta">Especialidad</label>
             <select id="especialidadCuenta">
               <option value="">Selecciona tu especialidad</option><option>Electricidad</option><option>Gasfitería</option><option>Carpintería</option><option>Computación</option><option>Limpieza</option><option>Albañilería</option>

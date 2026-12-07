@@ -39,10 +39,12 @@ service cloud.firestore {
         && request.resource.data.status == 'publicada'
         && request.resource.data.workerUid == null
         && request.resource.data.workerName == null
-        && request.resource.data.keys().hasOnly(['clientUid','clientName','category','title','description','location','phone','status','createdAt','workerUid','workerName'])
+        && request.resource.data.keys().hasOnly(['clientUid','clientName','category','title','description','location','locationLat','locationLng','phone','status','createdAt','workerUid','workerName'])
         && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 90
         && request.resource.data.description is string && request.resource.data.description.size() > 0 && request.resource.data.description.size() <= 1500
-        && request.resource.data.location is string && request.resource.data.location.size() <= 160
+        && request.resource.data.location is string && request.resource.data.location.size() <= 500
+        && (!('locationLat' in request.resource.data) || (request.resource.data.locationLat is number && request.resource.data.locationLat >= -90 && request.resource.data.locationLat <= 90))
+        && (!('locationLng' in request.resource.data) || (request.resource.data.locationLng is number && request.resource.data.locationLng >= -180 && request.resource.data.locationLng <= 180))
         && request.resource.data.phone is string && request.resource.data.phone.size() <= 25
         && request.resource.data.createdAt == request.time;
       allow read: if esAdmin()
@@ -92,6 +94,26 @@ service cloud.firestore {
           && request.resource.data.createdAt == request.time;
         allow update, delete: if false;
       }
+    }
+
+    match /resenas/{solicitudId} {
+      function solicitudCalificada() {
+        return get(/databases/$(database)/documents/solicitudes/$(solicitudId)).data;
+      }
+      allow read: if true;
+      allow create: if esCliente()
+        && solicitudCalificada().status == 'completada'
+        && solicitudCalificada().clientUid == request.auth.uid
+        && solicitudCalificada().workerUid == request.resource.data.workerUid
+        && request.resource.data.keys().hasOnly(['solicitudId','workerUid','rating','comment','createdAt'])
+        && request.resource.data.solicitudId == solicitudId
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && request.resource.data.comment is string
+        && request.resource.data.comment.size() <= 500
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
     }
 
     match /planes/{planId} {
