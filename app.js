@@ -429,15 +429,10 @@ function tarjetaSolicitud(id, solicitud, esTrabajador) {
   const monto = Number(pago.amount || solicitud.serviceAmount || 0);
   const pagoAprobado = pago.status === "approved";
   const pagoPendiente = pago.status === "pending" && pago.orderId;
-  const reparto = monto > 0
-    ? "<p><strong>Trabajador (91%):</strong> S/ " + (monto * 0.91).toFixed(2) +
-      " · <strong>FIXIA (9%):</strong> S/ " + (monto * 0.09).toFixed(2) + "</p>"
-    : "";
-
   const accionesPago = !esTrabajador && solicitud.status === "completada" &&
     auth.currentUser?.uid === solicitud.clientUid
     ? pagoAprobado
-      ? reparto + "<p class='mensaje-cuenta exito'>Pago de prueba aprobado. El trabajador ya marcó el servicio como finalizado.</p>"
+      ? "<p class='mensaje-cuenta exito'>Pago de prueba aprobado. El trabajador ya marcó el servicio como finalizado.</p>"
       : "<p><strong>Monto acordado:</strong> S/ " + (monto > 0 ? monto.toFixed(2) : "Por definir") + "</p>" +
         (pagoPendiente
           ? "<p>Tu orden sigue pendiente. Puedes continuar el pago en Mercado Pago o verificar su estado.</p>" +
@@ -841,11 +836,7 @@ async function verificarPagoServicio(solicitudId, boton) {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "No se pudo verificar el pago.");
     if (data.status === "approved") {
-      alert(
-        "Pago de prueba aprobado.\\nTrabajador (91%): S/ " +
-        Number(data.workerShare).toFixed(2) +
-        "\\nFIXIA (9%): S/ " + Number(data.fixiaShare).toFixed(2)
-      );
+      alert("Pago de prueba aprobado. El servicio quedó pagado correctamente.");
     } else if (data.status === "rejected") {
       alert("Mercado Pago rechazó o canceló el pago. Puedes iniciar otro intento.");
     } else {
