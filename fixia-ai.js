@@ -58,11 +58,6 @@
   function init() {
     if ($("#fixiaAiLauncher")) return;
 
-    const styleLink = document.createElement("link");
-    styleLink.rel = "stylesheet";
-    styleLink.href = "fixia-ai.css";
-    document.head.appendChild(styleLink);
-
     const launcher = create("button", "fixia-ai-launcher", "✦");
     launcher.id = "fixiaAiLauncher";
     launcher.type = "button";
