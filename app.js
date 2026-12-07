@@ -935,7 +935,7 @@ function mostrarPerfilTrabajador() {
 
   mostrarGeneral(`
     <span class="etiqueta">MI PERFIL PROFESIONAL</span>
-    <h2>${escaparHTML(perfilActual?.nombre || "Trabajador FIXIA")}</h2>
+    <h2>${escaparHTML(perfilActual?.tipoProveedor === "empresa" ? (perfilActual?.nombreEmpresa || "Empresa FIXIA") : (perfilActual?.nombre || "Trabajador FIXIA"))}</h2>
     <p><strong>Especialidad:</strong> ${escaparHTML(perfilActual?.especialidad || "Sin indicar")}</p>
     <p><strong>Ubicación:</strong> ${escaparHTML(perfilActual?.ubicacion || "Sin indicar")}</p>
     <p><strong>Experiencia:</strong> ${escaparHTML(perfilActual?.experiencia || "Sin indicar")}</p>
