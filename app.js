@@ -414,7 +414,7 @@ function tarjetaSolicitud(id, solicitud, esTrabajador) {
     : solicitud.status === "pendiente_confirmacion"
       ? "Pendiente de confirmación"
       : solicitud.status === "completada"
-        ? "Completada"
+        ? "Finalizada por el trabajador"
         : solicitud.status === "publicada"
           ? "Disponible"
           : "En proceso";
