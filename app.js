@@ -1738,8 +1738,6 @@ async function cargarTrabajadores() {
 
       tarjeta.innerHTML = `
         <div class="avatar">🧰</div>
-        <span class="fixia-plan-badge plan-${planClase}">${planTrabajador === "Básico" ? "PLAN BÁSICO" : "★ PLAN " + planTrabajador.toUpperCase()}</span>
-
         <span class="especialidad">
           ${escaparHTML(trabajador.especialidad || "Servicio")}
         </span>
@@ -1755,7 +1753,7 @@ async function cargarTrabajadores() {
         <span class="ubicacion">
           📍 ${escaparHTML(trabajador.ubicacion || "Ubicación no indicada")}
         </span>
-        <span class="fixia-trabajador-meta">${trabajador.disponible === true ? "🟢 En línea" : "⚪ Fuera de línea"} · Plan ${escaparHTML(trabajador.plan || "Básico")}</span>
+        <span class="fixia-trabajador-meta">${trabajador.disponible === true ? "🟢 En línea" : "⚪ Fuera de línea"}</span>
 
         <button class="btn-perfil" type="button">
           Ver perfil
@@ -1789,9 +1787,6 @@ async function cargarTrabajadores() {
             ${escaparHTML(trabajador.descripcion || "")}
           </p>
           <p><strong>Disponibilidad:</strong> ${trabajador.disponible === true ? "En línea" : "Fuera de línea"}</p>
-          <p><strong>Plan:</strong> ${escaparHTML(trabajador.plan || "Básico")}</p>
-          <p><strong>Beneficio:</strong> ${trabajador.plan === "Premium" ? "Prioridad máxima en la lista de trabajadores y distintivo Premium." : trabajador.plan === "Plus" ? "Prioridad visual frente a perfiles Básicos y distintivo Plus." : "Perfil estándar y recepción de solicitudes."}</p>
-
           <button class="btn-enviar" id="solicitarPerfilReal">
             Solicitar servicio
           </button>
