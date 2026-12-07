@@ -232,6 +232,11 @@ function iniciarMapaFixia(config) {
     marcador.off("dragend").on("dragend", e => guardar(e.target.getLatLng()));
     latInput.value = punto.lat.toFixed(7);
     lngInput.value = punto.lng.toFixed(7);
+    const campoUbicacion = config.locationId ? document.getElementById(config.locationId) : null;
+    if (campoUbicacion && (!campoUbicacion.value.trim() || campoUbicacion.dataset.fixiaAuto === "true")) {
+      campoUbicacion.value = `Punto del mapa (${punto.lat.toFixed(5)}, ${punto.lng.toFixed(5)})`;
+      campoUbicacion.dataset.fixiaAuto = "true";
+    }
   };
   if (tienePunto) {
     marcador = L.marker(centro, {draggable:true}).addTo(mapa);
@@ -335,8 +340,8 @@ function abrirFormularioSolicitud(categoria = "") {
       <textarea id="solDescripcion" rows="5" maxlength="1500"
         placeholder="Explica qué ocurrió y qué necesitas reparar..." required></textarea>
 
-      <label for="solUbicacion">Dirección o referencia del servicio</label>
-      <input id="solUbicacion" type="text" maxlength="500" value="${escaparHTML(perfilActual.ubicacion || "")}" placeholder="Distrito, calle o referencia" required>
+      <label for="solUbicacion">Dirección o referencia del servicio (opcional si marcas el mapa)</label>
+      <input id="solUbicacion" type="text" maxlength="500" value="${escaparHTML(perfilActual.ubicacion || "")}" placeholder="Puedes escribir una referencia adicional">
       <div id="mapaSolicitud" class="fixia-mapa" aria-label="Mapa para elegir el lugar del servicio"></div>
       <div class="fixia-mapa-coordenadas"><button type="button" class="btn-mapa-actual" id="ubicacionActualSolicitud">Usar mi ubicación actual</button><small>Toca el mapa o arrastra el marcador.</small></div>
       <input id="solLatitud" type="hidden" value="${Number.isFinite(perfilActual.ubicacionLat) ? perfilActual.ubicacionLat : ""}"><input id="solLongitud" type="hidden" value="${Number.isFinite(perfilActual.ubicacionLng) ? perfilActual.ubicacionLng : ""}">
@@ -352,7 +357,7 @@ function abrirFormularioSolicitud(categoria = "") {
       <button class="btn-enviar" id="publicarSolicitud" type="submit">Publicar solicitud</button>
     </form>
   `);
-  iniciarMapaFixia({mapId:"mapaSolicitud",latId:"solLatitud",lngId:"solLongitud",botonId:"ubicacionActualSolicitud"});
+  iniciarMapaFixia({mapId:"mapaSolicitud",latId:"solLatitud",lngId:"solLongitud",botonId:"ubicacionActualSolicitud",locationId:"solUbicacion"});
 }
 
 async function publicarSolicitud(evento) {
@@ -363,9 +368,10 @@ async function publicarSolicitud(evento) {
   const categoria = $("#solCategoria").value;
   const titulo = $("#solTitulo").value.trim();
   const descripcion = $("#solDescripcion").value.trim();
-  const ubicacion = $("#solUbicacion").value.trim();
+  const ubicacionEscrita = $("#solUbicacion").value.trim();
   const lat = Number($("#solLatitud").value), lng = Number($("#solLongitud").value);
-  const coordenadas = $("#solLatitud").value && $("#solLongitud").value && Number.isFinite(lat) && Number.isFinite(lng) ? {lat,lng} : extraerCoordenadasMaps(ubicacion);
+  const coordenadas = $("#solLatitud").value && $("#solLongitud").value && Number.isFinite(lat) && Number.isFinite(lng) ? {lat,lng} : extraerCoordenadasMaps(ubicacionEscrita);
+  const ubicacion = ubicacionEscrita || (coordenadas ? `Punto del mapa (${coordenadas.lat.toFixed(5)}, ${coordenadas.lng.toFixed(5)})` : "");
   const telefono = $("#solTelefono").value.trim();
 
   if (!auth.currentUser || perfilActual?.rol !== "cliente") {
@@ -1165,9 +1171,9 @@ $$(".rol").forEach(boton => {
     cambiarModo("registro");
     setTimeout(() => {
       if (rolSeleccionado === "cliente") {
-        iniciarMapaFixia({mapId:"mapaClienteCuenta",latId:"latClienteCuenta",lngId:"lngClienteCuenta",botonId:"ubicacionActualCliente"});
+        iniciarMapaFixia({mapId:"mapaClienteCuenta",latId:"latClienteCuenta",lngId:"lngClienteCuenta",botonId:"ubicacionActualCliente",locationId:"ubicacionClienteCuenta"});
       } else {
-        iniciarMapaFixia({mapId:"mapaTrabajadorCuenta",latId:"latTrabajadorCuenta",lngId:"lngTrabajadorCuenta",botonId:"ubicacionActualTrabajador"});
+        iniciarMapaFixia({mapId:"mapaTrabajadorCuenta",latId:"latTrabajadorCuenta",lngId:"lngTrabajadorCuenta",botonId:"ubicacionActualTrabajador",locationId:"ubicacionCuenta"});
       }
     }, 100);
   });
@@ -1212,10 +1218,11 @@ function cambiarModo(modo) {
   $("#nombreCuenta").required = esRegistro;
   $("#telefonoCuenta").required = esRegistro;
   const esTrabajador = rolSeleccionado === "trabajador";
-  $("#ubicacionClienteCuenta").required = esRegistro && !esTrabajador;
+  // La ubicación puede seleccionarse en el mapa; el texto queda como referencia opcional.
+  $("#ubicacionClienteCuenta").required = false;
 
   $("#especialidadCuenta").required = esRegistro && esTrabajador;
-  $("#ubicacionCuenta").required = esRegistro && esTrabajador;
+  $("#ubicacionCuenta").required = false;
   $("#experienciaCuenta").required = esRegistro && esTrabajador;
   $("#aceptaCondicionesTrabajador").required = esRegistro && esTrabajador;
 
@@ -1234,9 +1241,13 @@ $("#modoLogin").addEventListener("click", () => cambiarModo("login"));
 /* DATOS DEL TRABAJADOR */
 function datosUbicacionClienteCuenta() {
   const esTrabajador = rolSeleccionado === "trabajador";
-  const ubicacion = esTrabajador ? $("#ubicacionCuenta").value.trim() : $("#ubicacionClienteCuenta").value.trim();
+  const ubicacionEscrita = esTrabajador ? $("#ubicacionCuenta").value.trim() : $("#ubicacionClienteCuenta").value.trim();
   const lat = Number(esTrabajador ? $("#latTrabajadorCuenta").value : $("#latClienteCuenta").value);
   const lng = Number(esTrabajador ? $("#lngTrabajadorCuenta").value : $("#lngClienteCuenta").value);
+  const tieneCoordenadas = Number.isFinite(lat) && Number.isFinite(lng) &&
+    Math.abs(lat) <= 90 && Math.abs(lng) <= 180 &&
+    (esTrabajador ? $("#latTrabajadorCuenta").value && $("#lngTrabajadorCuenta").value : $("#latClienteCuenta").value && $("#lngClienteCuenta").value);
+  const ubicacion = ubicacionEscrita || (tieneCoordenadas ? `Punto del mapa (${lat.toFixed(5)}, ${lng.toFixed(5)})` : "");
   return {ubicacion,ubicacionLat:lat,ubicacionLng:lng};
 }
 
@@ -1247,7 +1258,7 @@ function datosTrabajadorDesdeFormulario() {
     tipoProveedor,
     nombreEmpresa: tipoProveedor === "empresa" ? nombreEmpresa : "",
     especialidad: $("#especialidadCuenta").value,
-    ubicacion: $("#ubicacionCuenta").value.trim(),
+    ubicacion: datosUbicacionClienteCuenta().ubicacion,
     ubicacionLat: Number($("#latTrabajadorCuenta").value),
     ubicacionLng: Number($("#lngTrabajadorCuenta").value),
     experiencia: $("#experienciaCuenta").value,
