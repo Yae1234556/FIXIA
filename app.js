@@ -460,7 +460,7 @@ async function calificarServicio(solicitudId, boton) {
   const comment = (prompt("Comentario opcional, máximo 500 caracteres:") || "").trim().slice(0, 500);
   if (boton) boton.disabled = true;
   try {
-    await setDoc(resenaRef, {solicitudId, clientUid: auth.currentUser.uid, workerUid: solicitud.workerUid, rating, comment, createdAt: serverTimestamp()});
+    await setDoc(resenaRef, {solicitudId, workerUid: solicitud.workerUid, rating, comment, createdAt: serverTimestamp()});
     alert("Gracias. Tu reseña fue publicada.");
     await cargarMisSolicitudes();
   } catch (error) {
