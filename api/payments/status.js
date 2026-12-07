@@ -59,7 +59,8 @@ export default async function handler(req, res) {
       amount: Number(payment.amount),
       currency: payment.currency || "PEN",
       workerShare: Number((Number(payment.amount) * 0.91).toFixed(2)),
-      fixiaShare: Number((Number(payment.amount) * 0.09).toFixed(2))
+      fixiaShare: Number((Number(payment.amount) * 0.09).toFixed(2)),
+      checkoutUrl: status === "pending" ? (order.checkout_url || "") : ""
     });
   } catch (error) {
     console.error("Error verificando pago FIXIA:", error);

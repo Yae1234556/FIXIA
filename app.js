@@ -109,6 +109,12 @@ contenidoGeneral.addEventListener("click", async evento => {
     return;
   }
 
+  const continuarPago = evento.target.closest("[data-continuar-pago]");
+  if (continuarPago) {
+    await continuarPagoServicio(continuarPago.dataset.continuarPago, continuarPago);
+    return;
+  }
+
   const verificarPago = evento.target.closest("[data-verificar-pago]");
   if (verificarPago) {
     await verificarPagoServicio(verificarPago.dataset.verificarPago, verificarPago);
@@ -434,7 +440,8 @@ function tarjetaSolicitud(id, solicitud, esTrabajador) {
       ? reparto + "<p class='mensaje-cuenta exito'>Pago de prueba aprobado. El trabajador ya marcó el servicio como finalizado.</p>"
       : "<p><strong>Monto acordado:</strong> S/ " + (monto > 0 ? monto.toFixed(2) : "Por definir") + "</p>" +
         (pagoPendiente
-          ? "<p>Pago pendiente. Regresa aquí para verificarlo cuando termines.</p>" +
+          ? "<p>Tu orden sigue pendiente. Puedes continuar el pago en Mercado Pago o verificar su estado.</p>" +
+            "<button class='btn-enviar' type='button' data-continuar-pago='" + escaparHTML(id) + "'>Volver a Mercado Pago</button>" +
             "<button class='btn-enviar' type='button' data-verificar-pago='" + escaparHTML(id) + "'>Verificar pago</button>"
           : monto > 0
             ? "<button class='btn-enviar' type='button' data-pagar-solicitud='" + escaparHTML(id) + "'>Pagar servicio</button>"
@@ -846,6 +853,41 @@ async function verificarPagoServicio(solicitudId, boton) {
   } catch (error) {
     alert(error.message || "No se pudo verificar el pago.");
     boton.disabled = false;
+  }
+}
+
+async function continuarPagoServicio(solicitudId, boton) {
+  boton.disabled = true;
+  try {
+    const token = await tokenFirebaseActual();
+    const response = await fetch("/api/payments/status", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + token
+      },
+      body: JSON.stringify({ solicitudId })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "No se pudo consultar la orden.");
+    if (data.status === "approved") {
+      alert("El pago ya figura como aprobado.");
+      await cargarMisSolicitudes();
+      return;
+    }
+    if (data.status === "rejected") {
+      alert("La orden anterior fue cancelada o venció. Actualiza tus solicitudes para iniciar otro intento.");
+      await cargarMisSolicitudes();
+      return;
+    }
+    if (data.checkoutUrl) {
+      window.location.href = data.checkoutUrl;
+      return;
+    }
+    throw new Error("Mercado Pago no devolvió el enlace de esta orden. Verifica el pago nuevamente.");
+  } catch (error) {
+    alert(error.message || "No se pudo abrir Mercado Pago.");
+    if (boton?.isConnected) boton.disabled = false;
   }
 }
 
@@ -1562,6 +1604,8 @@ $("#inicioRol").addEventListener("click", async evento => {
     if (chatCliente) { await abrirChatSolicitud(chatCliente.dataset.chatSolicitud); return; }
     const pagarCliente = evento.target.closest("[data-pagar-solicitud]");
     if (pagarCliente) { await iniciarPagoServicio(pagarCliente.dataset.pagarSolicitud, pagarCliente); return; }
+    const continuarCliente = evento.target.closest("[data-continuar-pago]");
+    if (continuarCliente) { await continuarPagoServicio(continuarCliente.dataset.continuarPago, continuarCliente); return; }
     const verificarCliente = evento.target.closest("[data-verificar-pago]");
     if (verificarCliente) { await verificarPagoServicio(verificarCliente.dataset.verificarPago, verificarCliente); return; }
     const confirmarCliente = evento.target.closest("[data-confirmar-solicitud]");
