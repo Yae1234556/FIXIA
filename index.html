@@ -17,7 +17,6 @@
       <a href="#inicio">Inicio</a>
       <a href="#servicios">Servicios</a>
       <a href="#trabajadores">Trabajadores</a>
-      <a href="#costos">Costos</a>
       <button class="btn-acceso" id="abrirAcceso">Ingresar</button>
       <button class="btn-registro" id="abrirRegistro">Registrarse</button>
     </nav>
@@ -95,63 +94,6 @@
       <p class="sin-resultados" id="sinResultados">No se encontraron resultados.</p>
     </section>
 
-    <section class="seccion costos" id="costos">
-      <div class="titulo-seccion">
-        <span class="etiqueta">INFORMACIÓN PARA TRABAJADORES</span>
-        <h2>Condiciones para trabajar en FIXIA</h2>
-        <p>Conoce cómo funciona la plataforma, qué debes tener en cuenta al atender un servicio y qué ofrece cada plan.</p>
-      </div>
-      <div class="condiciones-trabajador">
-        <article class="condicion-card condicion-comision">
-          <span class="condicion-icono">💰</span>
-          <h3>Distribución del pago</h3>
-          <div class="condicion-porcentajes">
-            <div><strong>91%</strong><span>Para el trabajador</span></div>
-            <div><strong>9%</strong><span>Comisión propuesta para FIXIA</span></div>
-          </div>
-          <p>La distribución 91/9 es una propuesta informativa del proyecto. El monto del servicio debe acordarse entre el cliente y el trabajador antes de realizarlo. La comisión no se descuenta automáticamente en esta demostración.</p>
-        </article>
-        <article class="condicion-card">
-          <span class="condicion-icono">🧰</span>
-          <h3>Condiciones para recibir trabajos</h3>
-          <ul>
-            <li>Completa tu perfil con tu nombre y especialidad correcta.</li>
-            <li>Ponte en línea para indicar que estás disponible para recibir solicitudes.</li>
-            <li>Acepta únicamente trabajos que correspondan a tu especialidad y que puedas realizar.</li>
-            <li>Revisa la descripción y coordina los detalles con el cliente mediante el chat.</li>
-            <li>Acuerda el precio y el alcance del servicio con el cliente antes de comenzar.</li>
-            <li>Al terminar, registra el monto acordado y espera la confirmación del cliente.</li>
-          </ul>
-        </article>
-        <article class="condicion-card">
-          <span class="condicion-icono">🤝</span>
-          <h3>Responsabilidades durante el servicio</h3>
-          <ul>
-            <li>Brinda información clara y mantén un trato respetuoso.</li>
-            <li>Cumple el horario y las condiciones que hayas coordinado.</li>
-            <li>Informa al cliente si surge algún retraso o cambio.</li>
-            <li>No marques un trabajo como terminado si aún está pendiente.</li>
-            <li>Cuida los datos personales y utiliza el chat para coordinar el servicio.</li>
-            <li>Desconéctate cuando no puedas atender nuevas solicitudes.</li>
-          </ul>
-        </article>
-        <article class="condicion-card condicion-pagos">
-          <span class="condicion-icono">🔒</span>
-          <h3>Pagos y confirmación</h3>
-          <p>En el flujo previsto, el trabajador registra el precio acordado al finalizar el servicio. El cliente revisa el monto y confirma el trabajo. Los pagos con Mercado Pago de esta versión se encuentran en modo de prueba; no debes considerarlos cobros reales ni asumir que existe un reparto automático del 91/9.</p>
-        </article>
-      </div>
-      <div class="titulo-seccion titulo-planes">
-        <span class="etiqueta">PUBLICIDAD</span><h2>Planes para trabajadores</h2>
-        <p>Planes demostrativos que el trabajador puede activar desde su cuenta. Sin cobros.</p>
-      </div>
-      <div class="planes">
-        <article class="plan"><span class="plan-icono">🌱</span><h3>Básico</h3><strong>S/ 0</strong><p>Perfil profesional básico y recepción de solicitudes.</p><button class="btn-plan" data-plan="Básico">Probar plan</button></article>
-        <article class="plan plan-destacado"><span class="plan-icono">⭐</span><h3>Plus</h3><strong>Demo gratuita</strong><p>Distintivo Plus y prioridad visual frente a perfiles Básicos.</p><button class="btn-plan" data-plan="Plus">Probar plan</button></article>
-        <article class="plan"><span class="plan-icono">🚀</span><h3>Premium</h3><strong>Demo gratuita</strong><p>Distintivo Premium y prioridad máxima en la lista de trabajadores.</p><button class="btn-plan" data-plan="Premium">Probar plan</button></article>
-      </div>
-    </section>
-
     <section class="seccion llamada">
       <h2>Forma parte de FIXIA</h2><p>Regístrate como cliente o trabajador y conoce nuestra propuesta.</p>
       <button class="btn-principal" id="llamadaRegistro">Crear una cuenta</button>
@@ -201,6 +143,23 @@
             <select id="experienciaCuenta">
               <option value="">Selecciona tu experiencia</option><option>Menos de 1 año</option><option>1 a 3 años</option><option>4 a 6 años</option><option>Más de 6 años</option>
             </select>
+            <div class="registro-condiciones">
+              <span class="etiqueta">ANTES DE REGISTRARTE</span>
+              <h3>Condiciones para trabajadores</h3>
+              <ul>
+                <li>Completa tu perfil con información verdadera y mantén actualizados tus datos.</li>
+                <li>Ponte en línea solo cuando puedas atender solicitudes de tu especialidad.</li>
+                <li>Revisa cada solicitud y acuerda el precio y el alcance del trabajo con el cliente antes de comenzar.</li>
+                <li>Respeta los horarios, mantén un trato adecuado y comunica cualquier cambio.</li>
+                <li>Registra el monto acordado al terminar y espera la confirmación del cliente.</li>
+                <li>Los planes Básico, Plus y Premium son demostrativos y no tienen cobros en esta versión.</li>
+                <li>El reparto 91% para el trabajador y 9% para FIXIA es una propuesta informativa; no se aplica automáticamente.</li>
+              </ul>
+              <label class="aceptar-condiciones" for="aceptaCondicionesTrabajador">
+                <input id="aceptaCondicionesTrabajador" type="checkbox">
+                <span>He leído y acepto las condiciones para trabajar en FIXIA.</span>
+              </label>
+            </div>
           </div>
         </div>
         <label for="correoCuenta">Correo electrónico</label>
