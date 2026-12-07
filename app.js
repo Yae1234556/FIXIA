@@ -1282,6 +1282,78 @@ async function cargarPanelAdministrador() {
   }
 }
 
+/* INICIO DIFERENCIADO SEGÚN EL TIPO DE CUENTA */
+function actualizarInicioPorRol(user, perfil) {
+  const inicioRol = $("#inicioRol");
+  const seccionServicios = $("#servicios");
+  const seccionTrabajadores = $("#trabajadores");
+  const seccionCostos = $("#costos");
+  const llamada = document.querySelector(".llamada");
+  const hero = document.querySelector(".bienvenida");
+  if (!inicioRol || !hero) return;
+
+  if (!user || !perfil || !["cliente", "trabajador"].includes(perfil.rol)) {
+    inicioRol.classList.add("oculto");
+    hero.classList.remove("oculto");
+    [seccionServicios, seccionTrabajadores, seccionCostos, llamada].forEach(s => s?.classList.remove("oculto"));
+    return;
+  }
+
+  hero.classList.add("oculto");
+  inicioRol.classList.remove("oculto");
+
+  if (perfil.rol === "cliente") {
+    [seccionServicios, seccionTrabajadores, seccionCostos, llamada].forEach(s => s?.classList.remove("oculto"));
+    inicioRol.innerHTML = `
+      <div class="fixia-home-rol cliente">
+        <span class="etiqueta">ESPACIO DEL CLIENTE</span>
+        <h1>¡Hola, ${escaparHTML(perfil.nombre || user.displayName || "cliente")}!</h1>
+        <p>Desde aquí puedes publicar lo que necesitas, revisar tus solicitudes y encontrar trabajadores disponibles en Chimbote.</p>
+        <div class="fixia-home-acciones">
+          <button class="btn-principal" id="homeCrearSolicitud">＋ Solicitar un servicio</button>
+          <button class="btn-secundario" id="homeMisSolicitudes">Mis solicitudes</button>
+          <a class="btn-secundario" href="#trabajadores">Buscar trabajadores</a>
+        </div>
+        <div class="fixia-home-resumen">
+          <article><span>📝</span><strong>Publica tu problema</strong><small>Explica qué necesitas y dónde.</small></article>
+          <article><span>🧰</span><strong>Encuentra ayuda</strong><small>Revisa perfiles y especialidades.</small></article>
+          <article><span>💬</span><strong>Coordina el servicio</strong><small>Chatea cuando un trabajador acepte.</small></article>
+        </div>
+      </div>`;
+    $("#homeCrearSolicitud").addEventListener("click", () => solicitarServicio());
+    $("#homeMisSolicitudes").addEventListener("click", cargarMisSolicitudes);
+  } else {
+    [seccionServicios, seccionCostos, llamada].forEach(s => s?.classList.add("oculto"));
+    seccionTrabajadores?.classList.add("oculto");
+    const enLinea = perfil.disponible === true;
+    inicioRol.innerHTML = `
+      <div class="fixia-home-rol trabajador">
+        <span class="etiqueta">ESPACIO DEL TRABAJADOR</span>
+        <h1>¡Bienvenido, ${escaparHTML(perfil.nombre || user.displayName || "trabajador")}!</h1>
+        <p>Tu especialidad es <strong>${escaparHTML(perfil.especialidad || "Por completar")}</strong>. Aquí puedes gestionar tu disponibilidad, revisar solicitudes de clientes y atender tus trabajos.</p>
+        <div class="fixia-estado-home ${enLinea ? "en-linea" : "fuera-linea"}">${enLinea ? "● Estás en línea y puedes recibir solicitudes" : "○ Estás fuera de línea"}</div>
+        <div class="fixia-home-acciones">
+          <button class="btn-principal" id="homeDisponibilidad">${enLinea ? "Ponerme fuera de línea" : "Ponerme en línea"}</button>
+          <button class="btn-secundario" id="homeSolicitudes">Ver solicitudes disponibles</button>
+          <button class="btn-secundario" id="homeTrabajos">Mis trabajos aceptados</button>
+          <button class="btn-secundario" id="homePlanes">Mi plan: ${escaparHTML(perfil.plan || "Básico")}</button>
+        </div>
+        <div class="fixia-home-resumen">
+          <article><span>📥</span><strong>Solicitudes</strong><small>Revisa pedidos de tu especialidad.</small></article>
+          <article><span>🧰</span><strong>Trabajos aceptados</strong><small>Gestiona los servicios asignados.</small></article>
+          <article><span>💬</span><strong>Chat con clientes</strong><small>Coordina después de aceptar un trabajo.</small></article>
+        </div>
+      </div>`;
+    $("#homeDisponibilidad").addEventListener("click", async () => {
+      await cambiarDisponibilidadTrabajador();
+      actualizarInicioPorRol(auth.currentUser, perfilActual);
+    });
+    $("#homeSolicitudes").addEventListener("click", cargarSolicitudesTrabajador);
+    $("#homeTrabajos").addEventListener("click", cargarMisTrabajosTrabajador);
+    $("#homePlanes").addEventListener("click", mostrarPlanesTrabajador);
+  }
+}
+
 /* SESIÓN Y NAVEGACIÓN */
 function actualizarNavegacion(user, perfil) {
   const botonAcceso = $("#abrirAcceso");
@@ -1365,6 +1437,7 @@ onAuthStateChanged(auth, async user => {
   if (!user) {
     perfilActual = null;
     actualizarNavegacion(null, null);
+    actualizarInicioPorRol(null, null);
     return;
   }
 
@@ -1391,11 +1464,10 @@ onAuthStateChanged(auth, async user => {
     }
 
     actualizarNavegacion(user, perfilActual);
+    actualizarInicioPorRol(user, perfilActual);
 
     if (perfilActual) {
       modalAcceso.classList.remove("visible");
-      if (perfilActual.rol === "trabajador") cargarPanelTrabajador();
-      else if (perfilActual.rol === "cliente") cargarPanelCliente();
     } else {
       console.error(
         "La cuenta autenticada no tiene perfil en Firestore:",
