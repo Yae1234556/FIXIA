@@ -113,3 +113,22 @@ button,input,select{font:inherit}button,a{-webkit-tap-highlight-color:transparen
 .fixia-solicitud-card h3{margin:12px 0 8px;color:#153b63}
 .fixia-solicitud-card .btn-enviar{margin:7px 7px 0 0}
 @media(max-width:620px){.fixia-dashboard-stats,.fixia-dashboard-grid,.fixia-plan-grid{grid-template-columns:1fr}.fixia-dashboard-tile{padding:15px}.fixia-plan-card p{min-height:0}}
+
+
+/* Inicio personalizado para cliente y trabajador */
+.fixia-inicio-rol{background:linear-gradient(135deg,#eef7ff,#e2f3ff);padding-top:70px;padding-bottom:70px}
+.fixia-home-rol{max-width:1100px;margin:0 auto}
+.fixia-home-rol h1{font-size:clamp(32px,5vw,48px);line-height:1.15;color:#0b2850;margin:15px 0}
+.fixia-home-rol>p{max-width:760px;color:#52677e;line-height:1.7;font-size:16px}
+.fixia-home-acciones{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0}
+.fixia-home-acciones button,.fixia-home-acciones a{display:inline-flex;align-items:center;justify-content:center;min-height:46px}
+.fixia-home-resumen{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:35px}
+.fixia-home-resumen article{background:#fff;border:1px solid #dceaf5;border-radius:14px;padding:22px;box-shadow:0 8px 22px #123c700c}
+.fixia-home-resumen article>span{font-size:28px;display:block;margin-bottom:12px}
+.fixia-home-resumen strong,.fixia-home-resumen small{display:block}
+.fixia-home-resumen strong{color:#123c70}
+.fixia-home-resumen small{color:#64748b;line-height:1.5;margin-top:7px}
+.fixia-estado-home{display:inline-block;margin-top:18px;padding:10px 14px;border-radius:30px;font-weight:700;font-size:14px}
+.fixia-estado-home.en-linea{background:#e3f8ec;color:#167443}
+.fixia-estado-home.fuera-linea{background:#edf1f5;color:#596579}
+@media(max-width:650px){.fixia-inicio-rol{padding:55px 5%}.fixia-home-resumen{grid-template-columns:1fr}.fixia-home-acciones{flex-direction:column;align-items:stretch}.fixia-home-acciones>*{width:100%}}
