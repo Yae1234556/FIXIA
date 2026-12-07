@@ -826,7 +826,6 @@ function mostrarPlanesTrabajador() {
   `);
 }
 
-function mostrarPerfilTrabajador() {
 function abrirEditorPerfil() {
   if (!auth.currentUser || !perfilActual) return;
   const trabajador = perfilActual.rol === "trabajador";
@@ -923,6 +922,9 @@ async function guardarEdicionPerfil(evento) {
     boton.disabled = false;
   }
 }
+
+function mostrarPerfilTrabajador() {
+
 
 
   mostrarGeneral(`
