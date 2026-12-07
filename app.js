@@ -436,6 +436,7 @@ async function cargarPanelCliente() {
   mostrarGeneral(`
     <div class="cliente-modal-panel">
       <span class="etiqueta">MI ESPACIO</span>
+      ${perfilActual.fotoUrl ? `<img class="fixia-perfil-foto-grande" src="${escaparHTML(perfilActual.fotoUrl)}" alt="Tu foto de perfil">` : ""}
       <h2>Hola, ${escaparHTML(perfilActual.nombre || "cliente")}</h2>
       <p>Desde este panel puedes gestionar tus servicios y encontrar ayuda.</p>
       <div class="cliente-modal-acciones">
@@ -829,11 +830,12 @@ function mostrarPlanesTrabajador() {
 function abrirEditorPerfil() {
   if (!auth.currentUser || !perfilActual) return;
   const trabajador = perfilActual.rol === "trabajador";
-  const nombre = perfilActual.nombre || auth.currentUser.displayName || "";
+  const esEmpresaPerfil = trabajador && perfilActual.tipoProveedor === "empresa";
+  const nombre = (esEmpresaPerfil ? perfilActual.nombreEmpresa : perfilActual.nombre) || auth.currentUser.displayName || "";
   const galeria = Array.isArray(perfilActual.galeria) ? perfilActual.galeria : [];
   let html = '<span class="etiqueta">PERSONALIZA TU CUENTA</span><h2>Editar mi perfil</h2><p>Actualiza tus datos y agrega imágenes.</p>';
   html += '<form id="formEditarPerfil" class="fixia-editor-perfil">';
-  html += '<label for="perfilNombre">Nombre o nombre comercial</label><input id="perfilNombre" type="text" maxlength="90" value="' + escaparHTML(nombre) + '" required>';
+  html += '<label for="perfilNombre">' + (esEmpresaPerfil ? "Nombre comercial" : "Nombre completo") + '</label><input id="perfilNombre" type="text" maxlength="90" value="' + escaparHTML(nombre) + '" required>';
   html += '<label for="perfilFoto">Foto de perfil o logotipo</label>';
   if (perfilActual.fotoUrl) html += '<img class="fixia-editor-preview" src="' + escaparHTML(perfilActual.fotoUrl) + '" alt="Foto actual">';
   html += '<input id="perfilFoto" type="file" accept="image/*">';
@@ -890,7 +892,8 @@ async function guardarEdicionPerfil(evento) {
     if (!nombre) throw new Error("Escribe tu nombre.");
     const fotoArchivo = $("#perfilFoto").files[0];
     const fotoUrl = fotoArchivo ? await subirImagenPerfil(fotoArchivo, "fixia/perfiles/" + uid) : (perfilActual.fotoUrl || "");
-    const privado = {nombre, fotoUrl, updatedAt:serverTimestamp()};
+    const privado = {fotoUrl, updatedAt:serverTimestamp()};
+    if (!trabajador || perfilActual.tipoProveedor !== "empresa") privado.nombre = nombre;
     if (trabajador) {
       const portadaArchivo = $("#perfilPortada").files[0];
       const portadaUrl = portadaArchivo ? await subirImagenPerfil(portadaArchivo, "fixia/portadas/" + uid) : (perfilActual.portadaUrl || "");
@@ -902,9 +905,12 @@ async function guardarEdicionPerfil(evento) {
       const ubicacion = $("#perfilZona").value.trim();
       Object.assign(privado, {descripcion, experiencia, ubicacion});
       await setDoc(doc(db,"usuarios",uid), privado, {merge:true});
-      await setDoc(doc(db,"trabajadores_publicos",uid), {nombre,fotoUrl,portadaUrl,galeria,descripcion,experiencia,ubicacion,updatedAt:serverTimestamp()}, {merge:true});
-      perfilActual = {...perfilActual,...privado,portadaUrl,galeria};
-      await updateProfile(auth.currentUser,{displayName:nombre});
+      const datosPublicos = {fotoUrl,portadaUrl,galeria,descripcion,experiencia,ubicacion,updatedAt:serverTimestamp()};
+      if (perfilActual.tipoProveedor === "empresa") datosPublicos.nombreEmpresa = nombre;
+      else datosPublicos.nombre = nombre;
+      await setDoc(doc(db,"trabajadores_publicos",uid), datosPublicos, {merge:true});
+      perfilActual = {...perfilActual,...privado,...datosPublicos,portadaUrl,galeria};
+      if (perfilActual.tipoProveedor !== "empresa") await updateProfile(auth.currentUser,{displayName:nombre});
       mostrarPerfilTrabajador();
     } else {
       const telefono = $("#perfilTelefono").value.trim();
