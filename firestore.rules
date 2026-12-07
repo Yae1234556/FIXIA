@@ -70,7 +70,6 @@ service cloud.firestore {
           && request.resource.data.serviceAmount <= 10000
           && request.resource.data.workerFinishedAt is string
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','serviceAmount','workerFinishedAt'])
-        )
         );
       allow delete: if autenticado() && esCliente() && resource.data.clientUid == request.auth.uid && resource.data.status == 'publicada' && resource.data.workerUid == null;
 
