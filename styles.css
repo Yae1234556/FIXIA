@@ -250,3 +250,91 @@ button,input,select{font:inherit}button,a{-webkit-tap-highlight-color:transparen
   .condiciones-trabajador{grid-template-columns:1fr;margin:20px auto 35px}
   .condicion-card{padding:20px}
 }
+
+
+/* Registro: condiciones visibles únicamente para cuentas de trabajador */
+.registro-condiciones{
+  margin:20px 0 14px;
+  padding:18px;
+  border:1px solid #d7e5f1;
+  border-left:4px solid #2675ad;
+  border-radius:13px;
+  background:#f6faff;
+}
+.registro-condiciones h3{margin:7px 0 12px;color:#153b63;font-size:18px}
+.registro-condiciones ul{margin:0;padding-left:20px;color:#536579}
+.registro-condiciones li{font-size:13px;line-height:1.5;padding:4px 0}
+.registro-condiciones .aceptar-condiciones{
+  display:flex;align-items:flex-start;gap:10px;margin-top:15px;
+  padding-top:13px;border-top:1px solid #dce7f0;font-weight:700;color:#153b63;
+}
+.aceptar-condiciones input{width:18px;height:18px;flex:0 0 18px;margin-top:2px}
+
+/* Panel del cliente: orden, seguimiento y accesos */
+.fixia-home-rol.cliente{max-width:1160px}
+.cliente-bienvenida{text-align:left;max-width:850px}
+.cliente-bienvenida h1{margin-bottom:10px}
+.cliente-bienvenida p{color:#53677c;line-height:1.65;font-size:16px}
+.cliente-resumen{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:15px;margin:28px 0;
+}
+.cliente-resumen article{
+  display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;
+  padding:18px 20px;background:#fff;border:1px solid #dce8f2;border-radius:15px;
+  box-shadow:0 7px 20px #123c700a;
+}
+.cliente-resumen article>span{grid-row:span 2;font-size:25px}
+.cliente-resumen strong{font-size:25px;color:#153b63;line-height:1.1}
+.cliente-resumen small{color:#64748b;margin-top:5px}
+.cliente-acciones{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin:20px 0 32px;
+}
+.cliente-accion{
+  display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:8px;
+  min-height:150px;padding:22px;border:1px solid #dce7f0;border-radius:16px;
+  background:#fff;color:#173b60;cursor:pointer;font:inherit;
+  box-shadow:0 7px 20px #123c700a;transition:transform .2s,border-color .2s,box-shadow .2s;
+}
+.cliente-accion:hover{transform:translateY(-3px);border-color:#78b9e3;box-shadow:0 12px 25px #123c7014}
+.cliente-accion>span{font-size:28px}
+.cliente-accion strong{font-size:16px}
+.cliente-accion small{color:#64748b;line-height:1.45}
+.cliente-accion.principal{background:#123e69;color:#fff;border-color:#123e69}
+.cliente-accion.principal small{color:#e0edf8}
+.cliente-como-funciona{padding:24px 0 8px;border-top:1px solid #dce7f0}
+.cliente-como-funciona h2,.cliente-panel-titulo h2{color:#153b63;margin:0 0 16px}
+.cliente-pasos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.cliente-pasos article{padding:18px;border-radius:13px;background:#f7fafd;border:1px solid #e3ebf2}
+.cliente-pasos b{display:block;color:#2781b8;font-size:13px;margin-bottom:10px}
+.cliente-pasos strong{display:block;color:#173b60}
+.cliente-pasos p{font-size:13px;color:#64748b;line-height:1.5}
+.cliente-panel-contenido{
+  margin-top:24px;padding:24px;border:1px solid #dce7f0;border-radius:17px;
+  background:#fff;min-height:170px;scroll-margin-top:24px;
+}
+.cliente-panel-vacio{text-align:center;padding:22px 10px}
+.cliente-panel-vacio>span{font-size:32px}
+.cliente-panel-vacio h2,.cliente-panel-vacio h3{color:#153b63;margin:10px 0}
+.cliente-panel-vacio p{color:#64748b}
+.cliente-panel-titulo{margin-bottom:20px}
+.cliente-panel-titulo p{color:#64748b}
+.cliente-lista-solicitudes{display:grid;gap:14px}
+.cliente-modal-panel>p{color:#64748b}
+.cliente-modal-acciones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:24px 0}
+.cliente-modal-acciones .cliente-accion{min-height:140px;padding:16px}
+.cliente-ayuda{padding:15px 17px;background:#f3f8fc;border-radius:12px;color:#536579;line-height:1.55}
+.btn-admin-retirar{
+  margin-top:10px;padding:8px 12px;border:1px solid #e2b9b9;border-radius:8px;
+  color:#9b3434;background:#fff;cursor:pointer;font:inherit;font-size:12px;
+}
+.btn-admin-retirar:hover{background:#fff5f5}
+@media(max-width:760px){
+  .cliente-acciones,.cliente-pasos,.cliente-modal-acciones{grid-template-columns:1fr}
+  .cliente-accion{min-height:120px}
+}
+@media(max-width:560px){
+  .cliente-resumen{grid-template-columns:1fr;gap:10px}
+  .cliente-resumen article{padding:14px 16px}
+  .cliente-panel-contenido{padding:16px}
+}
