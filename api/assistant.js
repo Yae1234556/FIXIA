@@ -65,11 +65,9 @@ module.exports = async function handler(req, res) {
   }
 
   const workers = Array.isArray(body?.workers) ? body.workers.slice(0, 20) : [];
-  const safeWorkers = workers.map(worker => ({
-    name: String(worker?.name || "").slice(0, 80),
-    specialty: String(worker?.specialty || "").slice(0, 60),
-    location: String(worker?.location || "").slice(0, 80),
-    description: String(worker?.description || "").slice(0, 180)
+  const safeWorkers = workers.map((worker, index) => ({
+    name: "Perfil " + (index + 1),
+    specialty: String(worker?.specialty || "").slice(0, 60)
   }));
 
   const transcript = messages.map(message =>
@@ -88,7 +86,7 @@ module.exports = async function handler(req, res) {
     "En problemas eléctricos, no indiques abrir tableros, manipular cables ni hacer reparaciones. Recomienda alejarse, cortar la energía solo si es seguro y contactar a un profesional.",
     "Ante olor a gas o fuga, recomienda no encender interruptores ni llamas, salir del lugar y contactar a los servicios de emergencia o proveedor de gas.",
     "No des instrucciones para trabajos peligrosos. Si hay riesgo inmediato, prioriza la seguridad y pide ayuda profesional.",
-    "Perfiles visibles en la página (datos públicos de tarjetas; pueden ser demostrativos):",
+    "Perfiles visibles en la página (solo se comparte la especialidad, sin nombres ni ubicaciones). Perfil 1 corresponde a la primera tarjeta visible, Perfil 2 a la segunda, y así sucesivamente. Pueden ser ejemplos demostrativos:",
     JSON.stringify(safeWorkers),
     "Conversación:",
     transcript,
