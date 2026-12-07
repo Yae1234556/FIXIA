@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="FIXIA conecta personas con trabajadores independientes para servicios del hogar.">
   <title>FIXIA | Soluciones para tu hogar</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="fixia-ai.css">
 </head>
@@ -134,6 +135,13 @@
         <div id="camposRegistro">
           <label for="nombreCuenta">Nombre completo</label><input id="nombreCuenta" type="text" placeholder="Tu nombre completo">
           <label for="telefonoCuenta">Teléfono</label><input id="telefonoCuenta" type="tel" placeholder="Tu número de teléfono">
+          <div class="fixia-mapa-registro" id="mapaUbicacionClienteCampos">
+            <label for="ubicacionClienteCuenta">¿Dónde te encuentras?</label>
+            <input id="ubicacionClienteCuenta" type="text" maxlength="180" placeholder="Distrito, dirección o referencia">
+            <div id="mapaClienteCuenta" class="fixia-mapa" aria-label="Mapa para elegir tu ubicación"></div>
+            <div class="fixia-mapa-coordenadas"><button type="button" class="btn-mapa-actual" id="ubicacionActualCliente">Usar mi ubicación actual</button><small>Toca el mapa para colocar el marcador.</small></div>
+            <input id="latClienteCuenta" type="hidden"><input id="lngClienteCuenta" type="hidden">
+          </div>
           <div id="camposTrabajador" class="oculto">
             <label for="tipoProveedorCuenta">¿Cómo ofreces tus servicios?</label>
             <select id="tipoProveedorCuenta">
@@ -148,7 +156,10 @@
             <select id="especialidadCuenta">
               <option value="">Selecciona tu especialidad</option><option>Electricidad</option><option>Gasfitería</option><option>Carpintería</option><option>Computación</option><option>Limpieza</option><option>Albañilería</option>
             </select>
-            <label for="ubicacionCuenta">Ubicación</label><input id="ubicacionCuenta" type="text" placeholder="Ejemplo: Chimbote">
+            <label for="ubicacionCuenta">Zona donde ofreces tus servicios</label><input id="ubicacionCuenta" type="text" maxlength="180" placeholder="Distrito, dirección o referencia">
+            <div id="mapaTrabajadorCuenta" class="fixia-mapa" aria-label="Mapa para elegir la zona de trabajo"></div>
+            <div class="fixia-mapa-coordenadas"><button type="button" class="btn-mapa-actual" id="ubicacionActualTrabajador">Usar mi ubicación actual</button><small>Toca el mapa para marcar dónde atiendes.</small></div>
+            <input id="latTrabajadorCuenta" type="hidden"><input id="lngTrabajadorCuenta" type="hidden">
             <label for="experienciaCuenta">Experiencia</label>
             <select id="experienciaCuenta">
               <option value="">Selecciona tu experiencia</option><option>Menos de 1 año</option><option>1 a 3 años</option><option>4 a 6 años</option><option>Más de 6 años</option>
@@ -190,6 +201,7 @@
   </div>
 </div>
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
 <script src="fixia-ai.js" defer></script>
 <script type="module" src="app.js"></script>
 </body>
