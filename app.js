@@ -1731,9 +1731,6 @@ async function cargarTrabajadores() {
 
     documentosOrdenados.forEach(documento => {
       const trabajador = documento.data();
-      const planTrabajador = trabajador.plan || "Básico";
-      const planClase = planTrabajador === "Premium" ? "premium" : planTrabajador === "Plus" ? "plus" : "basico";
-
       const tarjeta = document.createElement("article");
 
       tarjeta.className = "trabajador trabajador-real";
