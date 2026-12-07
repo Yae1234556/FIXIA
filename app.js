@@ -77,6 +77,11 @@ contenidoGeneral.addEventListener("submit", async evento => {
 });
 
 contenidoGeneral.addEventListener("click", async evento => {
+  const botonCalificar = evento.target.closest("[data-calificar-servicio]");
+  if (botonCalificar) {
+    await calificarServicio(botonCalificar.dataset.calificarServicio, botonCalificar);
+    return;
+  }
   if (evento.target.closest("#abrirMapaSolicitud")) {
     const consulta = $("#solUbicacion")?.value.trim() || "Chimbote, Perú";
     window.open("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(consulta), "_blank", "noopener");
@@ -440,6 +445,31 @@ async function eliminarSolicitudCliente(solicitudId, boton) {
   }
 }
 
+async function calificarServicio(solicitudId, boton) {
+  if (!auth.currentUser || perfilActual?.rol !== "cliente") return;
+  const solicitudSnap = await getDoc(doc(db, "solicitudes", solicitudId));
+  if (!solicitudSnap.exists()) return alert("No encontramos el servicio.");
+  const solicitud = solicitudSnap.data();
+  if (solicitud.status !== "completada" || solicitud.clientUid !== auth.currentUser.uid || !solicitud.workerUid) {
+    return alert("Solo puedes calificar un servicio completado por ti.");
+  }
+  const resenaRef = doc(db, "resenas", solicitudId);
+  if ((await getDoc(resenaRef)).exists()) return alert("Ya calificaste este servicio.");
+  const rating = Number(prompt("Califica el servicio del 1 al 5:"));
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return alert("Ingresa una calificación válida del 1 al 5.");
+  const comment = (prompt("Comentario opcional, máximo 500 caracteres:") || "").trim().slice(0, 500);
+  if (boton) boton.disabled = true;
+  try {
+    await setDoc(resenaRef, {solicitudId, clientUid: auth.currentUser.uid, workerUid: solicitud.workerUid, rating, comment, createdAt: serverTimestamp()});
+    alert("Gracias. Tu reseña fue publicada.");
+    await cargarMisSolicitudes();
+  } catch (error) {
+    console.error(error);
+    alert(error.code === "permission-denied" ? "Firestore no permitió guardar la reseña. Revisa las reglas actualizadas." : "No se pudo guardar la reseña.");
+    if (boton?.isConnected) boton.disabled = false;
+  }
+}
+
 function tarjetaSolicitud(id, solicitud, esTrabajador) {
   const estado = solicitud.status === "aceptada"
     ? "Aceptada"
@@ -502,6 +532,9 @@ function tarjetaSolicitud(id, solicitud, esTrabajador) {
         : ""}
 
       ${accionesPago}
+      ${!esTrabajador && solicitud.status === "completada" && auth.currentUser?.uid === solicitud.clientUid
+        ? `<button class="btn-enviar" type="button" data-calificar-servicio="${escaparHTML(id)}">Calificar servicio</button>`
+        : ""}
 
       ${esTrabajador && solicitud.status === "publicada"
         ? (perfilActual?.disponible === true
@@ -1869,12 +1902,19 @@ async function cargarTrabajadores() {
         </button>
       `;
 
-      tarjeta.querySelector("button").addEventListener("click", () => {
+      tarjeta.querySelector("button").addEventListener("click", async () => {
+        const resenasSnap = await getDocs(query(collection(db, "resenas"), where("workerUid", "==", documento.id)));
+        const resenas = resenasSnap.docs.map(d => d.data());
+        const promedio = resenas.length ? resenas.reduce((s, r) => s + Number(r.rating || 0), 0) / resenas.length : 0;
+        const resenasHTML = resenas.slice(-5).reverse().map(r => `<p class="fixia-resena"><strong>${"⭐".repeat(Number(r.rating || 0))}</strong><br>${escaparHTML(r.comment || "Sin comentario")}</p>`).join("") || "<p>Aún no hay reseñas.</p>";
         mostrarGeneral(`
           <span class="etiqueta">PERFIL ${esEmpresa ? "DE EMPRESA" : "DEL TRABAJADOR"}</span>
           <h2>${escaparHTML(nombreVisible)}</h2>
           <p><strong>Tipo:</strong> ${esEmpresa ? "Empresa" : "Trabajador independiente"}</p>
 
+          <p><strong>Calificación:</strong> ${resenas.length ? "⭐ " + promedio.toFixed(1) + "/5 · " + resenas.length + " reseñas" : "Aún sin reseñas"}</p>
+          <h3>Opiniones de clientes</h3>
+          ${resenasHTML}
           <p>
             <strong>Especialidad:</strong>
             ${escaparHTML(trabajador.especialidad || "No indicada")}
