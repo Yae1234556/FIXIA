@@ -309,7 +309,12 @@ async function publicarSolicitud(evento) {
       <button class="btn-enviar" id="verMisSolicitudes">Ver mis solicitudes</button>
     `);
 
-    $("#verMisSolicitudes").addEventListener("click", cargarMisSolicitudes);
+    await cargarResumenInicioCliente();
+    $("#verMisSolicitudes").addEventListener("click", () => {
+      modalGeneral.classList.remove("visible");
+      mostrarPanelInicioCliente("solicitudes");
+      $("#inicioRol")?.scrollIntoView({behavior:"smooth"});
+    });
   } catch (error) {
     console.error("Error al publicar solicitud:", error);
     mensaje.textContent = error.code === "permission-denied"
@@ -1731,10 +1736,9 @@ async function cargarTrabajadores() {
 
       const tarjeta = document.createElement("article");
 
-      tarjeta.className = "trabajador trabajador-real fixia-trabajador-" + planClase;
+      tarjeta.className = "trabajador trabajador-real";
       tarjeta.dataset.categoria = trabajador.especialidad || "";
       tarjeta.dataset.nombre = trabajador.nombre || "";
-      tarjeta.dataset.plan = planTrabajador;
 
       tarjeta.innerHTML = `
         <div class="avatar">🧰</div>
