@@ -12,6 +12,7 @@ import {
 import {
   getFirestore,
   doc,
+  deleteDoc,
   getDoc,
   writeBatch,
   collection,
@@ -98,6 +99,9 @@ contenidoGeneral.addEventListener("click", async evento => {
     }
     return;
   }
+
+  const eliminar = evento.target.closest("[data-eliminar-solicitud]");
+  if (eliminar) { await eliminarSolicitudCliente(eliminar.dataset.eliminarSolicitud, eliminar); return; }
 
   const pagar = evento.target.closest("[data-pagar-solicitud]");
   if (pagar) {
@@ -384,6 +388,26 @@ async function cargarMisSolicitudes() {
   }
 }
 
+async function eliminarSolicitudCliente(solicitudId, boton) {
+  if (!auth.currentUser || perfilActual?.rol !== "cliente") { alert("Solo una cuenta de cliente puede eliminar solicitudes."); return; }
+  if (!confirm("¿Deseas eliminar esta solicitud? Esta acción no se puede deshacer.")) return;
+  if (boton) boton.disabled = true;
+  try {
+    const referencia = doc(db, "solicitudes", solicitudId);
+    const actual = await getDoc(referencia);
+    if (!actual.exists()) throw new Error("La solicitud ya no existe.");
+    const datos = actual.data();
+    if (datos.clientUid !== auth.currentUser.uid || datos.status !== "publicada" || datos.workerUid) throw new Error("Solo puedes eliminar solicitudes que ningún trabajador haya aceptado.");
+    await deleteDoc(referencia);
+    if (document.querySelector("#homePanelCliente")) await mostrarPanelInicioCliente("solicitudes"); else await cargarMisSolicitudes();
+    await cargarResumenInicioCliente();
+  } catch (error) {
+    console.error("No se pudo eliminar la solicitud:", error);
+    alert(error.message || "No se pudo eliminar la solicitud. Revisa las reglas de Firestore.");
+    if (boton?.isConnected) boton.disabled = false;
+  }
+}
+
 function tarjetaSolicitud(id, solicitud, esTrabajador) {
   const estado = solicitud.status === "aceptada"
     ? "Aceptada"
@@ -404,14 +428,13 @@ function tarjetaSolicitud(id, solicitud, esTrabajador) {
       " · <strong>FIXIA (9%):</strong> S/ " + (monto * 0.09).toFixed(2) + "</p>"
     : "";
 
-  const accionesPago = !esTrabajador && solicitud.status === "pendiente_confirmacion" &&
+  const accionesPago = !esTrabajador && solicitud.status === "completada" &&
     auth.currentUser?.uid === solicitud.clientUid
     ? pagoAprobado
-      ? reparto + "<p class='mensaje-cuenta exito'>Pago de prueba aprobado por Mercado Pago.</p>" +
-        "<button class='btn-enviar' type='button' data-confirmar-solicitud='" + escaparHTML(id) + "'>Confirmar servicio completado</button>"
+      ? reparto + "<p class='mensaje-cuenta exito'>Pago de prueba aprobado. El trabajador ya marcó el servicio como finalizado.</p>"
       : "<p><strong>Monto acordado:</strong> S/ " + (monto > 0 ? monto.toFixed(2) : "Por definir") + "</p>" +
         (pagoPendiente
-          ? "<p>Pago pendiente. Cuando termines en Mercado Pago, regresa y verifica el estado.</p>" +
+          ? "<p>Pago pendiente. Regresa aquí para verificarlo cuando termines.</p>" +
             "<button class='btn-enviar' type='button' data-verificar-pago='" + escaparHTML(id) + "'>Verificar pago</button>"
           : monto > 0
             ? "<button class='btn-enviar' type='button' data-pagar-solicitud='" + escaparHTML(id) + "'>Pagar servicio</button>"
@@ -443,7 +466,11 @@ function tarjetaSolicitud(id, solicitud, esTrabajador) {
       ${esTrabajador && solicitud.status === "aceptada" && auth.currentUser?.uid === solicitud.workerUid
         ? `<label for="montoServicio-${escaparHTML(id)}">Monto acordado con el cliente (S/)</label>
           <input id="montoServicio-${escaparHTML(id)}" type="number" min="1" max="10000" step="0.01" placeholder="Ejemplo: 80.00">
-          <button class="btn-enviar" type="button" data-finalizar-solicitud="${escaparHTML(id)}">Guardar monto y marcar terminado</button>`
+          <button class="btn-enviar" type="button" data-finalizar-solicitud="${escaparHTML(id)}">Guardar monto y finalizar servicio</button>`
+        : ""}
+
+      ${!esTrabajador && solicitud.status === "publicada" && auth.currentUser?.uid === solicitud.clientUid
+        ? `<button class="btn-enviar btn-eliminar-solicitud" type="button" data-eliminar-solicitud="${escaparHTML(id)}">Eliminar solicitud</button>`
         : ""}
 
       ${accionesPago}
@@ -753,7 +780,7 @@ async function finalizarServicioConPrecio(solicitudId, boton, desdeInicio = fals
     if (!response.ok || !data.success) {
       throw new Error(data.error || "No se pudo finalizar el servicio.");
     }
-    if (desdeInicio) await mostrarPanelInicioTrabajador("trabajos", "Monto guardado. El servicio quedó pendiente de confirmación del cliente.");
+    if (desdeInicio) await mostrarPanelInicioTrabajador("trabajos", "El servicio quedó finalizado por ti. El cliente ya puede realizar el pago.");
     else await cargarMisTrabajosTrabajador();
   } catch (error) {
     alert(error.message || "No se pudo guardar el monto del servicio.");
@@ -1529,6 +1556,8 @@ $("#inicioRol").addEventListener("click", async evento => {
     if (buscar) { $("#trabajadores")?.scrollIntoView({behavior:"smooth"}); return; }
     const panelCliente = evento.target.closest("[data-cliente-panel]");
     if (panelCliente) { await mostrarPanelInicioCliente(panelCliente.dataset.clientePanel); return; }
+    const eliminarCliente = evento.target.closest("[data-eliminar-solicitud]");
+    if (eliminarCliente) { await eliminarSolicitudCliente(eliminarCliente.dataset.eliminarSolicitud, eliminarCliente); return; }
     const chatCliente = evento.target.closest("[data-chat-solicitud]");
     if (chatCliente) { await abrirChatSolicitud(chatCliente.dataset.chatSolicitud); return; }
     const pagarCliente = evento.target.closest("[data-pagar-solicitud]");
@@ -1734,6 +1763,9 @@ async function cargarTrabajadores() {
       const tarjeta = document.createElement("article");
 
       tarjeta.className = "trabajador trabajador-real";
+      const planTrabajador = trabajador.plan || "Básico";
+      if (planTrabajador === "Premium") tarjeta.classList.add("fixia-destacado-premium");
+      else if (planTrabajador === "Plus") tarjeta.classList.add("fixia-destacado-plus");
       tarjeta.dataset.categoria = trabajador.especialidad || "";
       tarjeta.dataset.nombre = trabajador.nombre || "";
 
@@ -1755,6 +1787,7 @@ async function cargarTrabajadores() {
           📍 ${escaparHTML(trabajador.ubicacion || "Ubicación no indicada")}
         </span>
         <span class="fixia-trabajador-meta">${trabajador.disponible === true ? "🟢 En línea" : "⚪ Fuera de línea"}</span>
+        ${planTrabajador !== "Básico" ? '<span class="fixia-plan-beneficio">Perfil destacado</span>' : ""}
 
         <button class="btn-perfil" type="button">
           Ver perfil
