@@ -586,7 +586,7 @@ async function cambiarDisponibilidadTrabajador() {
       updatedAt: serverTimestamp()
     }, { merge: true });
     perfilActual.disponible = nuevoEstado;
-    await cargarPanelTrabajador();
+    actualizarInicioPorRol(auth.currentUser, perfilActual);
   } catch (error) {
     alert(traducirErrorFirebase(error));
   }
