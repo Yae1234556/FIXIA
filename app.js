@@ -88,6 +88,18 @@ contenidoGeneral.addEventListener("click", async evento => {
     return;
   }
 
+  const botonPlan = evento.target.closest("[data-activar-plan]");
+  if (botonPlan) {
+    await activarPlanTrabajador(botonPlan.dataset.activarPlan);
+    return;
+  }
+
+  const botonDisponibilidad = evento.target.closest("[data-cambiar-disponibilidad]");
+  if (botonDisponibilidad) {
+    await cambiarDisponibilidadTrabajador();
+    return;
+  }
+
   const botonChat = evento.target.closest("[data-chat-solicitud]");
   if (botonChat) {
     await abrirChatSolicitud(botonChat.dataset.chatSolicitud);
@@ -180,14 +192,12 @@ function solicitarServicio(categoria = "") {
 
 function abrirFormularioSolicitud(categoria = "") {
   const opciones = [
-    "Gasfitería",
     "Electricidad",
-    "Pintura",
-    "Reparaciones generales",
-    "Limpieza",
+    "Gasfitería",
     "Carpintería",
-    "Jardinería",
-    "Cámaras y seguridad"
+    "Computación",
+    "Limpieza",
+    "Albañilería"
   ];
 
   const opcionesHTML = opciones.map(op =>
@@ -284,6 +294,29 @@ async function publicarSolicitud(evento) {
       : `No se pudo publicar (${error.code || "error"}). Revisa tu conexión e inténtalo nuevamente.`;
     boton.disabled = false;
   }
+}
+
+async function cargarPanelCliente() {
+  if (!auth.currentUser || perfilActual?.rol !== "cliente") return;
+  let total = 0;
+  try {
+    const q = query(collection(db, "solicitudes"), where("clientUid", "==", auth.currentUser.uid));
+    const result = await getDocs(q);
+    total = result.size;
+  } catch (error) { console.warn("No se pudo contar las solicitudes:", error); }
+  mostrarGeneral(`
+    <div class="fixia-dashboard-head"><span class="etiqueta">ESPACIO DEL CLIENTE</span>
+      <h2>Hola, ${escaparHTML(perfilActual.nombre || "cliente")}</h2>
+      <p>Publica un problema y encuentra trabajadores para solucionarlo.</p></div>
+    <div class="fixia-dashboard-stats"><article><strong>${total}</strong><span>Solicitudes registradas</span></article><article><strong>6</strong><span>Categorías disponibles</span></article></div>
+    <div class="fixia-dashboard-grid">
+      <button class="fixia-dashboard-tile" id="clienteNuevaSolicitud"><span>➕</span><strong>Crear solicitud</strong><small>Describe el servicio que necesitas.</small></button>
+      <button class="fixia-dashboard-tile" id="clienteMisSolicitudes"><span>📋</span><strong>Mis solicitudes</strong><small>Consulta estados y trabajadores asignados.</small></button>
+      <button class="fixia-dashboard-tile" id="clienteServicios"><span>🛠️</span><strong>Ver servicios</strong><small>Explora las especialidades de FIXIA.</small></button>
+    </div>`);
+  $("#clienteNuevaSolicitud").addEventListener("click", () => abrirFormularioSolicitud());
+  $("#clienteMisSolicitudes").addEventListener("click", cargarMisSolicitudes);
+  $("#clienteServicios").addEventListener("click", () => { modalGeneral.classList.remove("visible"); document.querySelector("#servicios").scrollIntoView({behavior:"smooth"}); });
 }
 
 async function cargarMisSolicitudes() {
@@ -385,7 +418,9 @@ function tarjetaSolicitud(id, solicitud, esTrabajador) {
       ${accionesPago}
 
       ${esTrabajador && solicitud.status === "publicada"
-        ? `<button class="btn-enviar" data-aceptar-solicitud="${escaparHTML(id)}">Aceptar solicitud</button>`
+        ? (perfilActual?.disponible === true
+          ? `<button class="btn-enviar" data-aceptar-solicitud="${escaparHTML(id)}">Aceptar solicitud</button>`
+          : `<p class="fixia-ayuda">Ponte en línea para aceptar nuevas solicitudes.</p><button class="btn-enviar" disabled>Aceptar solicitud</button>`)
         : ""}
     </article>
   `;
@@ -494,7 +529,9 @@ async function cargarSolicitudesTrabajador() {
         <button class="btn-enviar" id="btnMisTrabajos">Mis trabajos</button>
       </div>
 
-      <p>Especialidad: ${escaparHTML(perfilActual.especialidad || "No indicada")}</p>
+      <p>Especialidad: ${escaparHTML(perfilActual.especialidad || "No indicada")} · Plan: ${escaparHTML(perfilActual.plan || "Básico")}</p>
+      <p>Estado: <strong>${perfilActual.disponible === true ? "En línea" : "Fuera de línea"}</strong></p>
+      <button class="btn-enviar" data-cambiar-disponibilidad="1">${perfilActual.disponible === true ? "Ponerme fuera de línea" : "Ponerme en línea"}</button>
 
       ${tarjetas || "<p>Por ahora no hay solicitudes disponibles en tu categoría.</p>"}
     `;
@@ -510,6 +547,103 @@ async function cargarSolicitudesTrabajador() {
       <p>${escaparHTML(error.message)}</p>
     `;
   }
+}
+
+async function cargarPanelTrabajador() {
+  if (!auth.currentUser || perfilActual?.rol !== "trabajador") return;
+  const disponible = perfilActual.disponible === true;
+  const plan = perfilActual.plan || "Básico";
+  mostrarGeneral(`
+    <div class="fixia-dashboard-head">
+      <span class="etiqueta">ESPACIO DEL TRABAJADOR</span>
+      <h2>Hola, ${escaparHTML(perfilActual.nombre || "trabajador")}</h2>
+      <p>Administra tus solicitudes y tus servicios desde aquí.</p>
+    </div>
+    <div class="fixia-dashboard-stats">
+      <article><strong>${disponible ? "En línea" : "Fuera de línea"}</strong><span>Tu disponibilidad</span></article>
+      <article><strong>${escaparHTML(plan)}</strong><span>Plan demostrativo activo</span></article>
+    </div>
+    <button class="btn-enviar" data-cambiar-disponibilidad="1">${disponible ? "Ponerme fuera de línea" : "Ponerme en línea"}</button>
+    <div class="fixia-dashboard-grid">
+      <button class="fixia-dashboard-tile" id="irSolicitudes"><span>📥</span><strong>Solicitudes disponibles</strong><small>Revisa trabajos de tu especialidad.</small></button>
+      <button class="fixia-dashboard-tile" id="irTrabajos"><span>🧰</span><strong>Trabajos aceptados</strong><small>Gestiona tus servicios y conversa.</small></button>
+      <button class="fixia-dashboard-tile" id="irPlanes"><span>⭐</span><strong>Mi plan</strong><small>Activa Básico, Plus o Premium.</small></button>
+      <button class="fixia-dashboard-tile" id="irPerfil"><span>👤</span><strong>Mi perfil</strong><small>Revisa tus datos profesionales.</small></button>
+    </div>
+  `);
+  $("#irSolicitudes").addEventListener("click", cargarSolicitudesTrabajador);
+  $("#irTrabajos").addEventListener("click", cargarMisTrabajosTrabajador);
+  $("#irPlanes").addEventListener("click", mostrarPlanesTrabajador);
+  $("#irPerfil").addEventListener("click", mostrarPerfilTrabajador);
+}
+
+async function cambiarDisponibilidadTrabajador() {
+  if (!auth.currentUser || perfilActual?.rol !== "trabajador") return;
+  try {
+    const nuevoEstado = perfilActual.disponible !== true;
+    await setDoc(doc(db, "trabajadores_publicos", auth.currentUser.uid), {
+      disponible: nuevoEstado,
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+    perfilActual.disponible = nuevoEstado;
+    await cargarPanelTrabajador();
+  } catch (error) {
+    alert(traducirErrorFirebase(error));
+  }
+}
+
+async function activarPlanTrabajador(plan) {
+  if (!auth.currentUser || perfilActual?.rol !== "trabajador") {
+    alert("Esta opción está disponible para cuentas de trabajador.");
+    return;
+  }
+  if (!["Básico", "Plus", "Premium"].includes(plan)) return;
+  try {
+    await setDoc(doc(db, "trabajadores_publicos", auth.currentUser.uid), {
+      plan,
+      planDemo: true,
+      planUpdatedAt: serverTimestamp()
+    }, { merge: true });
+    perfilActual.plan = plan;
+    mostrarGeneral(`
+      <span class="etiqueta">PLAN ACTUALIZADO</span>
+      <h2>Plan ${escaparHTML(plan)} activado</h2>
+      <p>Tu plan demostrativo ya está aplicado a tu perfil. No se realizó ningún cobro.</p>
+      <button class="btn-enviar" id="volverPanelPlan">Volver a mi panel</button>
+    `);
+    $("#volverPanelPlan").addEventListener("click", cargarPanelTrabajador);
+  } catch (error) {
+    alert(traducirErrorFirebase(error));
+  }
+}
+
+function mostrarPlanesTrabajador() {
+  const actual = perfilActual?.plan || "Básico";
+  mostrarGeneral(`
+    <span class="etiqueta">PLANES DEMOSTRATIVOS</span>
+    <h2>Elige cómo mostrar tu perfil</h2>
+    <p>La selección es gratuita durante la demostración. No se realizan cobros ni renovaciones.</p>
+    <div class="fixia-plan-grid">
+      <article class="fixia-plan-card"><h3>Básico</h3><strong>Gratis</strong><p>Perfil profesional y recepción de solicitudes.</p><button class="btn-enviar" data-activar-plan="Básico">${actual === "Básico" ? "Plan activo" : "Activar Básico"}</button></article>
+      <article class="fixia-plan-card"><h3>Plus</h3><strong>Demo</strong><p>Distintivo Plus y mayor presencia visual en el perfil.</p><button class="btn-enviar" data-activar-plan="Plus">${actual === "Plus" ? "Plan activo" : "Probar Plus"}</button></article>
+      <article class="fixia-plan-card"><h3>Premium</h3><strong>Demo</strong><p>Distintivo Premium y perfil destacado en la demostración.</p><button class="btn-enviar" data-activar-plan="Premium">${actual === "Premium" ? "Plan activo" : "Probar Premium"}</button></article>
+    </div>
+    <p class="nota">Los beneficios son demostrativos; no hay cobros, pagos recurrentes ni promesa de posicionamiento real.</p>
+  `);
+}
+
+function mostrarPerfilTrabajador() {
+  mostrarGeneral(`
+    <span class="etiqueta">MI PERFIL PROFESIONAL</span>
+    <h2>${escaparHTML(perfilActual?.nombre || "Trabajador FIXIA")}</h2>
+    <p><strong>Especialidad:</strong> ${escaparHTML(perfilActual?.especialidad || "Sin indicar")}</p>
+    <p><strong>Ubicación:</strong> ${escaparHTML(perfilActual?.ubicacion || "Sin indicar")}</p>
+    <p><strong>Experiencia:</strong> ${escaparHTML(perfilActual?.experiencia || "Sin indicar")}</p>
+    <p><strong>Plan:</strong> ${escaparHTML(perfilActual?.plan || "Básico")}</p>
+    <p><strong>Disponibilidad:</strong> ${perfilActual?.disponible === true ? "En línea" : "Fuera de línea"}</p>
+    <button class="btn-enviar" id="volverPanelPerfil">Volver a mi panel</button>
+  `);
+  $("#volverPanelPerfil").addEventListener("click", cargarPanelTrabajador);
 }
 
 /* TRABAJOS QUE YA ACEPTÓ EL TRABAJADOR */
@@ -715,6 +849,10 @@ async function cambiarEstadoServicio(id, accion) {
 /* ACEPTAR SOLICITUD */
 async function aceptarSolicitud(id) {
   if (!auth.currentUser || perfilActual?.rol !== "trabajador") return;
+  if (perfilActual.disponible !== true) {
+    alert("Ponte en línea antes de aceptar una solicitud.");
+    return;
+  }
 
   try {
     const solicitudRef = doc(db, "solicitudes", id);
@@ -747,11 +885,13 @@ async function aceptarSolicitud(id) {
     mostrarGeneral(`
       <span class="etiqueta">SOLICITUD ACEPTADA</span>
       <h2>Has aceptado el trabajo</h2>
-      <p>La solicitud quedó asignada a tu cuenta. Puedes comunicarte con el cliente usando los datos de contacto publicados.</p>
+      <p>La solicitud quedó asignada a tu cuenta. Ya puedes iniciar el chat privado con el cliente desde tus trabajos aceptados.</p>
+      <button class="btn-enviar" id="abrirChatRecienAceptado">Iniciar chat con el cliente</button>
       <button class="btn-enviar" id="volverSolicitudes">Ver más solicitudes</button>
       <button class="btn-enviar" id="verTrabajosAceptados">Ver mis trabajos aceptados</button>
     `);
 
+    $("#abrirChatRecienAceptado").addEventListener("click", () => abrirChatSolicitud(id));
     $("#volverSolicitudes").addEventListener("click", cargarSolicitudesTrabajador);
     $("#verTrabajosAceptados").addEventListener("click", cargarMisTrabajosTrabajador);
 
@@ -887,6 +1027,8 @@ async function guardarPerfilNuevo(user, datos, rol) {
       ubicacion: datos.ubicacion,
       experiencia: datos.experiencia,
       descripcion: datos.descripcion || "",
+      plan: "Básico",
+      disponible: false,
       createdAt: serverTimestamp()
     });
   }
@@ -1165,16 +1307,12 @@ function actualizarNavegacion(user, perfil) {
             : perfil.rol === "trabajador"
             ? `
               <button class="btn-enviar" id="abrirPanelTrabajador">
-                Solicitudes disponibles
-              </button>
-
-              <button class="btn-enviar" id="abrirMisTrabajos">
-                Mis trabajos
+                Abrir mi panel de trabajador
               </button>
             `
             : `
               <button class="btn-enviar" id="abrirPanelCliente">
-                Mis solicitudes
+                Abrir mi panel de cliente
               </button>
             `
         }
@@ -1190,28 +1328,13 @@ function actualizarNavegacion(user, perfil) {
       const panelTrabajador = $("#abrirPanelTrabajador");
 
       if (panelTrabajador) {
-        panelTrabajador.addEventListener(
-          "click",
-          cargarSolicitudesTrabajador
-        );
-      }
-
-      const misTrabajos = $("#abrirMisTrabajos");
-
-      if (misTrabajos) {
-        misTrabajos.addEventListener(
-          "click",
-          cargarMisTrabajosTrabajador
-        );
+        panelTrabajador.addEventListener("click", cargarPanelTrabajador);
       }
 
       const panelCliente = $("#abrirPanelCliente");
 
       if (panelCliente) {
-        panelCliente.addEventListener(
-          "click",
-          cargarMisSolicitudes
-        );
+        panelCliente.addEventListener("click", cargarPanelCliente);
       }
     };
 
@@ -1271,6 +1394,8 @@ onAuthStateChanged(auth, async user => {
 
     if (perfilActual) {
       modalAcceso.classList.remove("visible");
+      if (perfilActual.rol === "trabajador") cargarPanelTrabajador();
+      else if (perfilActual.rol === "cliente") cargarPanelCliente();
     } else {
       console.error(
         "La cuenta autenticada no tiene perfil en Firestore:",
@@ -1330,6 +1455,7 @@ async function cargarTrabajadores() {
         <span class="ubicacion">
           📍 ${escaparHTML(trabajador.ubicacion || "Ubicación no indicada")}
         </span>
+        <span class="fixia-trabajador-meta">${trabajador.disponible === true ? "🟢 En línea" : "⚪ Fuera de línea"} · Plan ${escaparHTML(trabajador.plan || "Básico")}</span>
 
         <button class="btn-perfil" type="button">
           Ver perfil
@@ -1362,6 +1488,8 @@ async function cargarTrabajadores() {
           <p>
             ${escaparHTML(trabajador.descripcion || "")}
           </p>
+          <p><strong>Disponibilidad:</strong> ${trabajador.disponible === true ? "En línea" : "Fuera de línea"}</p>
+          <p><strong>Plan:</strong> ${escaparHTML(trabajador.plan || "Básico")}</p>
 
           <button class="btn-enviar" id="solicitarPerfilReal">
             Solicitar servicio
@@ -1556,38 +1684,27 @@ $("#calcular").addEventListener("click", () => {
 });
 
 /* PLANES */
-$$(".btn-plan").forEach(boton => {
-  boton.addEventListener("click", () => {
+$$( ".btn-plan" ).forEach(boton => {
+  boton.addEventListener("click", async () => {
     const plan = boton.dataset.plan;
-
+    if (auth.currentUser && perfilActual?.rol === "trabajador") {
+      await activarPlanTrabajador(plan);
+      return;
+    }
     mostrarGeneral(`
-      <span class="etiqueta">PUBLICIDAD EN FIXIA</span>
-
+      <span class="etiqueta">PLANES DEMOSTRATIVOS</span>
       <h2>Plan ${escaparHTML(plan)}</h2>
-
-      ${plan === "Básico" ? `
-        <h3>S/ 0 · Gratis</h3>
-        <ul><li>Registro gratuito</li><li>Perfil profesional básico</li><li>Una categoría de servicio</li><li>Información de contacto</li><li>Acceso a la plataforma y posibilidad de recibir solicitudes</li></ul>
-      ` : plan === "Plus" ? `
-        <h3>S/ 19.90 mensual · S/ 199 anual</h3>
-        <ul><li>Todos los beneficios Básico</li><li>Mayor visibilidad en categoría</li><li>Hasta 5 fotografías de trabajos</li><li>Perfil profesional ampliado</li><li>Distintivo PLUS</li><li>Estadísticas de visitas</li><li>20% de descuento el primer mes</li></ul>
-      ` : `
-        <h3>S/ 34.90 mensual · S/ 349 anual</h3>
-        <ul><li>Todos los beneficios Plus</li><li>Posicionamiento destacado en búsquedas</li><li>Hasta 12 fotografías</li><li>Portafolio profesional completo</li><li>Distintivo PREMIUM</li><li>Estadísticas avanzadas</li><li>Soporte prioritario</li><li>30% de descuento el primer mes</li></ul>
-      `}
-      <p class="nota">La promoción de lanzamiento no es acumulable con otras ofertas. La contratación y el cobro se habilitarán cuando se integre una pasarela de pago.</p>
-
-      <button class="btn-enviar" id="cerrarPlan">
-        Entendido
-      </button>
+      <p>${plan === "Básico" ? "Perfil profesional y recepción de solicitudes." : plan === "Plus" ? "Distintivo Plus y perfil profesional ampliado." : "Distintivo Premium y perfil destacado en la demostración."}</p>
+      <p class="nota">Para activar un plan, ingresa con una cuenta de trabajador. No se realizan cobros.</p>
+      <button class="btn-enviar" id="irCuentaPlan">Ingresar como trabajador</button>
     `);
-
-    $("#cerrarPlan").addEventListener("click", () => {
+    $("#irCuentaPlan").addEventListener("click", () => {
       modalGeneral.classList.remove("visible");
+      abrirAcceso();
     });
   });
 });
-
+ 
 /* ERRORES DE FIREBASE */
 function traducirErrorFirebase(error) {
   const codigo = error?.code || "";
