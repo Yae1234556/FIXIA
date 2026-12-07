@@ -206,7 +206,11 @@ const CENTRO_FIXIA = [-9.0745, -78.5936];
 
 function iniciarMapaFixia(config) {
   const contenedor = document.getElementById(config.mapId);
-  if (!contenedor || !window.L) return;
+  if (!contenedor) return;
+  if (!window.L) {
+    setTimeout(() => iniciarMapaFixia(config), 120);
+    return;
+  }
   if (contenedor._fixiaMap) {
     setTimeout(() => contenedor._fixiaMap.invalidateSize(), 120);
     return;
@@ -332,10 +336,10 @@ function abrirFormularioSolicitud(categoria = "") {
         placeholder="Explica qué ocurrió y qué necesitas reparar..." required></textarea>
 
       <label for="solUbicacion">Dirección o referencia del servicio</label>
-      <input id="solUbicacion" type="text" maxlength="500" placeholder="Distrito, calle o referencia" required>
+      <input id="solUbicacion" type="text" maxlength="500" value="${escaparHTML(perfilActual.ubicacion || "")}" placeholder="Distrito, calle o referencia" required>
       <div id="mapaSolicitud" class="fixia-mapa" aria-label="Mapa para elegir el lugar del servicio"></div>
       <div class="fixia-mapa-coordenadas"><button type="button" class="btn-mapa-actual" id="ubicacionActualSolicitud">Usar mi ubicación actual</button><small>Toca el mapa o arrastra el marcador.</small></div>
-      <input id="solLatitud" type="hidden"><input id="solLongitud" type="hidden">
+      <input id="solLatitud" type="hidden" value="${Number.isFinite(perfilActual.ubicacionLat) ? perfilActual.ubicacionLat : ""}"><input id="solLongitud" type="hidden" value="${Number.isFinite(perfilActual.ubicacionLng) ? perfilActual.ubicacionLng : ""}">
 
       <label for="solTelefono">Teléfono de contacto</label>
       <input id="solTelefono" type="tel" maxlength="25"
