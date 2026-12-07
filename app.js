@@ -77,6 +77,11 @@ contenidoGeneral.addEventListener("submit", async evento => {
 });
 
 contenidoGeneral.addEventListener("click", async evento => {
+  if (evento.target.closest("#abrirMapaSolicitud")) {
+    const consulta = $("#solUbicacion")?.value.trim() || "Chimbote, Perú";
+    window.open("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(consulta), "_blank", "noopener");
+    return;
+  }
   const retirarTrabajador = evento.target.closest("[data-borrar-registro-trabajador]");
   if (retirarTrabajador) {
     if (!esCuentaAdmin()) {
@@ -170,6 +175,23 @@ contenidoGeneral.addEventListener("click", async evento => {
   }
 });
 
+function extraerCoordenadasMaps(valor = "") {
+  const texto = String(valor);
+  const patrones = [
+    /@(-?\d{1,3}\.\d+),\s*(-?\d{1,3}\.\d+)/,
+    /!3d(-?\d{1,3}\.\d+)!4d(-?\d{1,3}\.\d+)/,
+    /[?&]q=(-?\d{1,3}\.\d+),\s*(-?\d{1,3}\.\d+)/
+  ];
+  for (const patron of patrones) {
+    const m = texto.match(patron);
+    if (m) {
+      const lat = Number(m[1]), lng = Number(m[2]);
+      if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180) return {lat, lng};
+    }
+  }
+  return null;
+}
+
 function mostrarGeneral(html) {
   contenidoGeneral.innerHTML = html;
   modalGeneral.classList.add("visible");
@@ -255,8 +277,10 @@ function abrirFormularioSolicitud(categoria = "") {
         placeholder="Explica qué ocurrió y qué necesitas reparar..." required></textarea>
 
       <label for="solUbicacion">Ubicación del servicio</label>
-      <input id="solUbicacion" type="text" maxlength="160"
-        placeholder="Ej. Chimbote, urbanización y referencia" required>
+      <input id="solUbicacion" type="text" maxlength="500"
+        placeholder="Dirección, referencia o enlace de Google Maps" required>
+      <button class="btn-enviar btn-mapa" id="abrirMapaSolicitud" type="button">📍 Buscar o elegir en Google Maps</button>
+      <p class="fixia-ayuda">Abre Google Maps, comparte el marcador del lugar y pega el enlace aquí. Si contiene coordenadas, FIXIA las guardará.</p>
 
       <label for="solTelefono">Teléfono de contacto</label>
       <input id="solTelefono" type="tel" maxlength="25"
@@ -280,6 +304,7 @@ async function publicarSolicitud(evento) {
   const titulo = $("#solTitulo").value.trim();
   const descripcion = $("#solDescripcion").value.trim();
   const ubicacion = $("#solUbicacion").value.trim();
+  const coordenadas = extraerCoordenadasMaps(ubicacion);
   const telefono = $("#solTelefono").value.trim();
 
   if (!auth.currentUser || perfilActual?.rol !== "cliente") {
@@ -304,7 +329,8 @@ async function publicarSolicitud(evento) {
       category: categoria,
       title: titulo,
       description: descripcion,
-      location: ubicacion,
+      location: ubicacion.slice(0, 160),
+      ...(coordenadas ? {locationLat: coordenadas.lat, locationLng: coordenadas.lng} : {}),
       phone: telefono,
       status: "publicada",
       createdAt: serverTimestamp(),
@@ -1049,6 +1075,12 @@ $$(".rol").forEach(boton => {
   });
 });
 
+$("#tipoProveedorCuenta").addEventListener("change", () => {
+  const esEmpresa = $("#tipoProveedorCuenta").value === "empresa";
+  $("#camposEmpresaCuenta").classList.toggle("oculto", !esEmpresa);
+  $("#nombreEmpresaCuenta").required = esEmpresa;
+});
+
 $("#volverRol").addEventListener("click", () => {
   formularioCuenta.classList.add("oculto");
   seleccionRol.classList.remove("oculto");
@@ -1103,11 +1135,15 @@ $("#modoLogin").addEventListener("click", () => cambiarModo("login"));
 
 /* DATOS DEL TRABAJADOR */
 function datosTrabajadorDesdeFormulario() {
+  const tipoProveedor = $("#tipoProveedorCuenta").value || "independiente";
+  const nombreEmpresa = $("#nombreEmpresaCuenta").value.trim();
   return {
+    tipoProveedor,
+    nombreEmpresa: tipoProveedor === "empresa" ? nombreEmpresa : "",
     especialidad: $("#especialidadCuenta").value,
     ubicacion: $("#ubicacionCuenta").value.trim(),
     experiencia: $("#experienciaCuenta").value,
-    descripcion: `${$("#especialidadCuenta").value}. Experiencia: ${$("#experienciaCuenta").value.toLowerCase()}.`
+    descripcion: tipoProveedor === "empresa" ? nombreEmpresa : `${$("#especialidadCuenta").value}. Experiencia: ${$("#experienciaCuenta").value.toLowerCase()}.`
   };
 }
 
@@ -1133,6 +1169,8 @@ async function guardarPerfilNuevo(user, datos, rol) {
   if (rol === "trabajador") {
     batch.set(doc(db, "trabajadores_publicos", user.uid), {
       nombre: datos.nombre,
+      tipoProveedor: datos.tipoProveedor || "independiente",
+      nombreEmpresa: datos.nombreEmpresa || "",
       especialidad: datos.especialidad,
       ubicacion: datos.ubicacion,
       experiencia: datos.experiencia,
@@ -1163,8 +1201,9 @@ async function registrarConCorreo() {
   if (rolSeleccionado === "trabajador") {
     Object.assign(datos, datosTrabajadorDesdeFormulario());
 
-    if (!datos.especialidad || !datos.ubicacion || !datos.experiencia) {
-      mostrarMensaje("Completa la información de tu perfil de trabajador.");
+    if (!datos.especialidad || !datos.ubicacion || !datos.experiencia ||
+        (datos.tipoProveedor === "empresa" && !datos.nombreEmpresa)) {
+      mostrarMensaje("Completa especialidad, ubicación y experiencia; si eres empresa, agrega su nombre comercial.");
       return;
     }
     if (!$("#aceptaCondicionesTrabajador").checked) {
@@ -1320,9 +1359,10 @@ async function accesoGoogle() {
     if (rolSeleccionado === "trabajador") {
       Object.assign(datos, datosTrabajadorDesdeFormulario());
 
-      if (!datos.especialidad || !datos.ubicacion || !datos.experiencia) {
+      if (!datos.especialidad || !datos.ubicacion || !datos.experiencia ||
+          (datos.tipoProveedor === "empresa" && !datos.nombreEmpresa)) {
         await signOut(auth);
-        mostrarMensaje("Completa especialidad, ubicación y experiencia antes de continuar.");
+        mostrarMensaje("Completa especialidad, ubicación y experiencia; si eres empresa, agrega su nombre comercial.");
         return;
       }
       if (!$("#aceptaCondicionesTrabajador").checked) {
@@ -1804,17 +1844,15 @@ async function cargarTrabajadores() {
       if (planTrabajador === "Premium") tarjeta.classList.add("fixia-destacado-premium");
       else if (planTrabajador === "Plus") tarjeta.classList.add("fixia-destacado-plus");
       tarjeta.dataset.categoria = trabajador.especialidad || "";
-      tarjeta.dataset.nombre = trabajador.nombre || "";
+      const esEmpresa = trabajador.tipoProveedor === "empresa";
+      const nombreVisible = esEmpresa ? (trabajador.nombreEmpresa || "Empresa FIXIA") : (trabajador.nombre || "Trabajador FIXIA");
+      tarjeta.dataset.nombre = nombreVisible;
 
       tarjeta.innerHTML = `
-        <div class="avatar">🧰</div>
-        <span class="especialidad">
-          ${escaparHTML(trabajador.especialidad || "Servicio")}
-        </span>
-
-        <h3>
-          ${escaparHTML(trabajador.nombre || "Trabajador FIXIA")}
-        </h3>
+        <div class="avatar">${esEmpresa ? "🏢" : "🧰"}</div>
+        <span class="especialidad">${escaparHTML(trabajador.especialidad || "Servicio")}</span>
+        <span class="fixia-tipo-proveedor">${esEmpresa ? "EMPRESA" : "INDEPENDIENTE"}</span>
+        <h3>${escaparHTML(nombreVisible)}</h3>
 
         <p>
           ${escaparHTML(trabajador.descripcion || "Trabajador registrado en FIXIA.")}
@@ -1833,11 +1871,9 @@ async function cargarTrabajadores() {
 
       tarjeta.querySelector("button").addEventListener("click", () => {
         mostrarGeneral(`
-          <span class="etiqueta">PERFIL DEL TRABAJADOR</span>
-
-          <h2>
-            ${escaparHTML(trabajador.nombre || "Trabajador FIXIA")}
-          </h2>
+          <span class="etiqueta">PERFIL ${esEmpresa ? "DE EMPRESA" : "DEL TRABAJADOR"}</span>
+          <h2>${escaparHTML(nombreVisible)}</h2>
+          <p><strong>Tipo:</strong> ${esEmpresa ? "Empresa" : "Trabajador independiente"}</p>
 
           <p>
             <strong>Especialidad:</strong>
