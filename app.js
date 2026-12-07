@@ -592,7 +592,7 @@ async function cambiarDisponibilidadTrabajador() {
   }
 }
 
-async function activarPlanTrabajador(plan) {
+async function activarPlanTrabajador(plan, desdeInicio = false) {
   if (!auth.currentUser || perfilActual?.rol !== "trabajador") {
     alert("Esta opción está disponible para cuentas de trabajador.");
     return;
@@ -605,6 +605,11 @@ async function activarPlanTrabajador(plan) {
       planUpdatedAt: serverTimestamp()
     }, { merge: true });
     perfilActual.plan = plan;
+    if (desdeInicio) {
+      actualizarInicioPorRol(auth.currentUser, perfilActual);
+      await mostrarPanelInicioTrabajador("planes", "¡Plan " + plan + " activado! Sus beneficios ya están aplicados.");
+      return;
+    }
     mostrarGeneral(`
       <span class="etiqueta">PLAN ACTUALIZADO</span>
       <h2>Plan ${escaparHTML(plan)} activado</h2>
@@ -1326,33 +1331,117 @@ function actualizarInicioPorRol(user, perfil) {
     [seccionServicios, seccionCostos, llamada].forEach(s => s?.classList.add("oculto"));
     seccionTrabajadores?.classList.add("oculto");
     const enLinea = perfil.disponible === true;
+    const planActual = perfil.plan || "Básico";
     inicioRol.innerHTML = `
       <div class="fixia-home-rol trabajador">
         <span class="etiqueta">ESPACIO DEL TRABAJADOR</span>
         <h1>¡Bienvenido, ${escaparHTML(perfil.nombre || user.displayName || "trabajador")}!</h1>
-        <p>Tu especialidad es <strong>${escaparHTML(perfil.especialidad || "Por completar")}</strong>. Aquí puedes gestionar tu disponibilidad, revisar solicitudes de clientes y atender tus trabajos.</p>
+        <p class="fixia-home-descripcion">Tu especialidad es <strong>${escaparHTML(perfil.especialidad || "Por completar")}</strong>. Aquí puedes gestionar tu disponibilidad, revisar solicitudes de clientes y atender tus trabajos.</p>
         <div class="fixia-estado-home ${enLinea ? "en-linea" : "fuera-linea"}">${enLinea ? "● Estás en línea y puedes recibir solicitudes" : "○ Estás fuera de línea"}</div>
-        <div class="fixia-home-acciones">
-          <button class="btn-principal" id="homeDisponibilidad">${enLinea ? "Ponerme fuera de línea" : "Ponerme en línea"}</button>
-          <button class="btn-secundario" id="homeSolicitudes">Ver solicitudes disponibles</button>
-          <button class="btn-secundario" id="homeTrabajos">Mis trabajos aceptados</button>
-          <button class="btn-secundario" id="homePlanes">Mi plan: ${escaparHTML(perfil.plan || "Básico")}</button>
+        <div class="fixia-home-opciones">
+          <button class="fixia-home-opcion fixia-home-disponibilidad" id="homeDisponibilidad">
+            <span>◉</span><strong>${enLinea ? "Ponerme fuera de línea" : "Ponerme en línea"}</strong><small>Cambiar mi disponibilidad</small>
+          </button>
+          <button class="fixia-home-opcion" data-home-panel="solicitudes">
+            <span>📥</span><strong>Ver solicitudes disponibles</strong><small>Pedidos de clientes de tu especialidad</small>
+          </button>
+          <button class="fixia-home-opcion" data-home-panel="trabajos">
+            <span>🧰</span><strong>Mis trabajos aceptados</strong><small>Revisar y gestionar mis servicios</small>
+          </button>
+          <button class="fixia-home-opcion" data-home-panel="planes">
+            <span>⭐</span><strong>Mi plan: ${escaparHTML(planActual)}</strong><small>Ver beneficios y cambiar de plan</small>
+          </button>
         </div>
-        <div class="fixia-home-resumen">
-          <article><span>📥</span><strong>Solicitudes</strong><small>Revisa pedidos de tu especialidad.</small></article>
-          <article><span>🧰</span><strong>Trabajos aceptados</strong><small>Gestiona los servicios asignados.</small></article>
-          <article><span>💬</span><strong>Chat con clientes</strong><small>Coordina después de aceptar un trabajo.</small></article>
-        </div>
+        <section class="fixia-home-panel" id="homePanelTrabajador" aria-live="polite">
+          <p>Selecciona una opción para ver su contenido aquí.</p>
+        </section>
       </div>`;
-    $("#homeDisponibilidad").addEventListener("click", async () => {
-      await cambiarDisponibilidadTrabajador();
-      actualizarInicioPorRol(auth.currentUser, perfilActual);
-    });
-    $("#homeSolicitudes").addEventListener("click", cargarSolicitudesTrabajador);
-    $("#homeTrabajos").addEventListener("click", cargarMisTrabajosTrabajador);
-    $("#homePlanes").addEventListener("click", mostrarPlanesTrabajador);
+
   }
 }
+
+/* CONTENIDO DEL PANEL DEL TRABAJADOR DENTRO DEL INICIO */
+async function mostrarPanelInicioTrabajador(seccion, aviso = "") {
+  const panel = $("#homePanelTrabajador");
+  if (!panel || perfilActual?.rol !== "trabajador") return;
+  panel.innerHTML = '<p class="fixia-panel-cargando">Cargando información...</p>';
+
+  if (seccion === "planes") {
+    const actual = perfilActual.plan || "Básico";
+    const planes = [
+      { nombre: "Básico", icono: "🌱", beneficio: "Perfil profesional estándar y recepción de solicitudes de tu especialidad." },
+      { nombre: "Plus", icono: "⭐", beneficio: "Incluye distintivo Plus y prioridad visual frente a perfiles Básicos." },
+      { nombre: "Premium", icono: "🚀", beneficio: "Incluye distintivo Premium y prioridad máxima en la lista de trabajadores." }
+    ];
+    panel.innerHTML = `
+      <div class="fixia-panel-titulo"><span class="etiqueta">MIS PLANES</span><h2>Elige tu plan</h2><p>Los planes se activan gratis en esta demostración.</p></div>
+      ${aviso ? `<p class="mensaje-cuenta exito">${escaparHTML(aviso)}</p>` : ""}
+      <div class="fixia-plan-grid">
+        ${planes.map(plan => `
+          <article class="fixia-plan-card ${plan.nombre === "Premium" ? "fixia-plan-premium" : plan.nombre === "Plus" ? "fixia-plan-plus" : ""}">
+            <span class="fixia-plan-icono">${plan.icono}</span><h3>${plan.nombre}</h3>
+            <strong>${plan.nombre === "Básico" ? "Gratis" : "Demo gratuita"}</strong>
+            <p>${plan.beneficio}</p>
+            <button class="btn-enviar" data-activar-plan="${plan.nombre}" ${actual === plan.nombre ? "disabled" : ""}>${actual === plan.nombre ? "Plan activo" : "Activar " + plan.nombre}</button>
+          </article>`).join("")}
+      </div>
+      <p class="nota">No se realizan cobros ni renovaciones. Los distintivos y el orden de aparición se aplican dentro de FIXIA.</p>`;
+    return;
+  }
+
+  try {
+    const consulta = seccion === "solicitudes"
+      ? query(collection(db, "solicitudes"), where("category", "==", perfilActual.especialidad), where("status", "==", "publicada"))
+      : query(collection(db, "solicitudes"), where("workerUid", "==", auth.currentUser.uid), where("status", "in", ["aceptada", "pendiente_confirmacion", "completada"]));
+    const resultado = await getDocs(consulta);
+    const tarjetas = resultado.docs.map(d => tarjetaSolicitud(d.id, d.data(), true)).join("");
+    const titulo = seccion === "solicitudes" ? "Solicitudes disponibles" : "Mis trabajos aceptados";
+    panel.innerHTML = `
+      <div class="fixia-panel-titulo"><span class="etiqueta">${seccion === "solicitudes" ? "OPORTUNIDADES" : "MIS SERVICIOS"}</span><h2>${titulo}</h2>
+      <p>Especialidad: <strong>${escaparHTML(perfilActual.especialidad || "No indicada")}</strong></p></div>
+      ${aviso ? `<p class="mensaje-cuenta exito">${escaparHTML(aviso)}</p>` : ""}
+      ${tarjetas || `<p class="fixia-panel-vacio">${seccion === "solicitudes" ? "Todavía no hay solicitudes publicadas para tu especialidad." : "Aún no has aceptado ningún trabajo."}</p>`}`;
+  } catch (error) {
+    console.error("No se pudo cargar el panel del trabajador:", error);
+    panel.innerHTML = '<h2>No se pudo cargar esta sección</h2><p>Revisa tu conexión e inténtalo nuevamente.</p>';
+  }
+}
+
+$("#inicioRol").addEventListener("click", async evento => {
+  const disponibilidad = evento.target.closest("#homeDisponibilidad");
+  if (disponibilidad) {
+    disponibilidad.disabled = true;
+    await cambiarDisponibilidadTrabajador();
+    return;
+  }
+  const opcion = evento.target.closest("[data-home-panel]");
+  if (opcion) {
+    await mostrarPanelInicioTrabajador(opcion.dataset.homePanel);
+    return;
+  }
+  const plan = evento.target.closest("[data-activar-plan]");
+  if (plan) {
+    plan.disabled = true;
+    await activarPlanTrabajador(plan.dataset.activarPlan, true);
+    return;
+  }
+  const aceptar = evento.target.closest("[data-aceptar-solicitud]");
+  if (aceptar) {
+    aceptar.disabled = true;
+    await aceptarSolicitud(aceptar.dataset.aceptarSolicitud);
+    await mostrarPanelInicioTrabajador("solicitudes", "Solicitud aceptada correctamente.");
+    return;
+  }
+  const chat = evento.target.closest("[data-chat-solicitud]");
+  if (chat) {
+    await abrirChatSolicitud(chat.dataset.chatSolicitud);
+    return;
+  }
+  const finalizar = evento.target.closest("[data-finalizar-solicitud]");
+  if (finalizar) {
+    await finalizarServicioConPrecio(finalizar.dataset.finalizarSolicitud, finalizar);
+  }
+});
 
 /* SESIÓN Y NAVEGACIÓN */
 function actualizarNavegacion(user, perfil) {
@@ -1500,17 +1589,26 @@ async function cargarTrabajadores() {
 
     const lista = $("#listaTrabajadores");
 
-    resultado.forEach(documento => {
+    const prioridadPlan = { Premium: 0, Plus: 1, "Básico": 2 };
+    const documentosOrdenados = [...resultado.docs].sort((a, b) =>
+      (prioridadPlan[a.data().plan || "Básico"] ?? 2) - (prioridadPlan[b.data().plan || "Básico"] ?? 2)
+    );
+
+    documentosOrdenados.forEach(documento => {
       const trabajador = documento.data();
+      const planTrabajador = trabajador.plan || "Básico";
+      const planClase = planTrabajador === "Premium" ? "premium" : planTrabajador === "Plus" ? "plus" : "basico";
 
       const tarjeta = document.createElement("article");
 
-      tarjeta.className = "trabajador trabajador-real";
+      tarjeta.className = "trabajador trabajador-real fixia-trabajador-" + planClase;
       tarjeta.dataset.categoria = trabajador.especialidad || "";
       tarjeta.dataset.nombre = trabajador.nombre || "";
+      tarjeta.dataset.plan = planTrabajador;
 
       tarjeta.innerHTML = `
         <div class="avatar">🧰</div>
+        <span class="fixia-plan-badge plan-${planClase}">${planTrabajador === "Básico" ? "PLAN BÁSICO" : "★ PLAN " + planTrabajador.toUpperCase()}</span>
 
         <span class="especialidad">
           ${escaparHTML(trabajador.especialidad || "Servicio")}
@@ -1562,6 +1660,7 @@ async function cargarTrabajadores() {
           </p>
           <p><strong>Disponibilidad:</strong> ${trabajador.disponible === true ? "En línea" : "Fuera de línea"}</p>
           <p><strong>Plan:</strong> ${escaparHTML(trabajador.plan || "Básico")}</p>
+          <p><strong>Beneficio:</strong> ${trabajador.plan === "Premium" ? "Prioridad máxima en la lista de trabajadores y distintivo Premium." : trabajador.plan === "Plus" ? "Prioridad visual frente a perfiles Básicos y distintivo Plus." : "Perfil estándar y recepción de solicitudes."}</p>
 
           <button class="btn-enviar" id="solicitarPerfilReal">
             Solicitar servicio
@@ -1574,7 +1673,7 @@ async function cargarTrabajadores() {
         });
       });
 
-      lista.prepend(tarjeta);
+      lista.append(tarjeta);
     });
 
     aplicarFiltroActual();
