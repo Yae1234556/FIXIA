@@ -1155,15 +1155,16 @@ $$(".rol").forEach(boton => {
 
     $("#etiquetaRol").textContent = "CUENTA DE " + rolSeleccionado.toUpperCase();
 
-    $("#camposTrabajador").classList.toggle(
-      "oculto",
-      rolSeleccionado !== "trabajador"
-    );
+    $("#camposTrabajador").classList.toggle("oculto", rolSeleccionado !== "trabajador");
+    $("#mapaUbicacionClienteCampos").classList.toggle("oculto", rolSeleccionado !== "cliente");
 
     cambiarModo("registro");
     setTimeout(() => {
-      iniciarMapaFixia({mapId:"mapaClienteCuenta",latId:"latClienteCuenta",lngId:"lngClienteCuenta",botonId:"ubicacionActualCliente"});
-      if (rolSeleccionado === "trabajador") iniciarMapaFixia({mapId:"mapaTrabajadorCuenta",latId:"latTrabajadorCuenta",lngId:"lngTrabajadorCuenta",botonId:"ubicacionActualTrabajador"});
+      if (rolSeleccionado === "cliente") {
+        iniciarMapaFixia({mapId:"mapaClienteCuenta",latId:"latClienteCuenta",lngId:"lngClienteCuenta",botonId:"ubicacionActualCliente"});
+      } else {
+        iniciarMapaFixia({mapId:"mapaTrabajadorCuenta",latId:"latTrabajadorCuenta",lngId:"lngTrabajadorCuenta",botonId:"ubicacionActualTrabajador"});
+      }
     }, 100);
   });
 });
@@ -1206,9 +1207,8 @@ function cambiarModo(modo) {
 
   $("#nombreCuenta").required = esRegistro;
   $("#telefonoCuenta").required = esRegistro;
-  $("#ubicacionClienteCuenta").required = esRegistro;
-
   const esTrabajador = rolSeleccionado === "trabajador";
+  $("#ubicacionClienteCuenta").required = esRegistro && !esTrabajador;
 
   $("#especialidadCuenta").required = esRegistro && esTrabajador;
   $("#ubicacionCuenta").required = esRegistro && esTrabajador;
@@ -1229,8 +1229,11 @@ $("#modoLogin").addEventListener("click", () => cambiarModo("login"));
 
 /* DATOS DEL TRABAJADOR */
 function datosUbicacionClienteCuenta() {
-  const lat = Number($("#latClienteCuenta").value), lng = Number($("#lngClienteCuenta").value);
-  return {ubicacion:$("#ubicacionClienteCuenta").value.trim(),ubicacionLat:lat,ubicacionLng:lng};
+  const esTrabajador = rolSeleccionado === "trabajador";
+  const ubicacion = esTrabajador ? $("#ubicacionCuenta").value.trim() : $("#ubicacionClienteCuenta").value.trim();
+  const lat = Number(esTrabajador ? $("#latTrabajadorCuenta").value : $("#latClienteCuenta").value);
+  const lng = Number(esTrabajador ? $("#lngTrabajadorCuenta").value : $("#lngClienteCuenta").value);
+  return {ubicacion,ubicacionLat:lat,ubicacionLng:lng};
 }
 
 function datosTrabajadorDesdeFormulario() {
@@ -1302,11 +1305,6 @@ async function registrarConCorreo() {
 
   const datos = { nombre, telefono, ...datosUbicacionClienteCuenta() };
 
-  if (!datos.ubicacion || !Number.isFinite(datos.ubicacionLat) || !Number.isFinite(datos.ubicacionLng)) {
-    mostrarMensaje("Selecciona tu ubicación en el mapa y escribe una dirección o referencia.");
-    return;
-  }
-
   if (rolSeleccionado === "trabajador") {
     Object.assign(datos, datosTrabajadorDesdeFormulario());
 
@@ -1320,6 +1318,11 @@ async function registrarConCorreo() {
       return;
     }
     datos.condicionesTrabajadorAceptadas = true;
+  }
+
+  if (!datos.ubicacion || !Number.isFinite(datos.ubicacionLat) || !Number.isFinite(datos.ubicacionLng)) {
+    mostrarMensaje("Selecciona tu ubicación en el mapa y escribe una dirección o referencia.");
+    return;
   }
 
   $("#enviarCuenta").disabled = true;
@@ -1465,12 +1468,6 @@ async function accesoGoogle() {
       return;
     }
 
-    if (!datos.ubicacion || !Number.isFinite(datos.ubicacionLat) || !Number.isFinite(datos.ubicacionLng)) {
-      await signOut(auth);
-      mostrarMensaje("Selecciona tu ubicación en el mapa y escribe una dirección o referencia.");
-      return;
-    }
-
     if (rolSeleccionado === "trabajador") {
       Object.assign(datos, datosTrabajadorDesdeFormulario());
 
@@ -1486,6 +1483,12 @@ async function accesoGoogle() {
         return;
       }
       datos.condicionesTrabajadorAceptadas = true;
+    }
+
+    if (!datos.ubicacion || !Number.isFinite(datos.ubicacionLat) || !Number.isFinite(datos.ubicacionLng)) {
+      await signOut(auth);
+      mostrarMensaje("Selecciona tu ubicación en el mapa y escribe una dirección o referencia.");
+      return;
     }
 
     await guardarPerfilNuevo(user, datos, rolSeleccionado);
