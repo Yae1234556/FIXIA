@@ -334,7 +334,7 @@ async function publicarSolicitud(evento) {
       category: categoria,
       title: titulo,
       description: descripcion,
-      location: ubicacion.slice(0, 160),
+      location: ubicacion.slice(0, 500),
       ...(coordenadas ? {locationLat: coordenadas.lat, locationLng: coordenadas.lng} : {}),
       phone: telefono,
       status: "publicada",
