@@ -116,7 +116,7 @@ contenidoGeneral.addEventListener("click", async evento => {
   const finalizar = evento.target.closest("[data-finalizar-solicitud]");
   if (finalizar) {
     finalizar.disabled = true;
-    await finalizarServicioConPrecio(finalizar.dataset.finalizarSolicitud, finalizar);
+    await finalizarServicioConPrecio(finalizar.dataset.finalizarSolicitud, finalizar, true);
     return;
   }
 
@@ -699,7 +699,7 @@ async function cargarMisTrabajosTrabajador() {
   }
 }
 
-async function finalizarServicioConPrecio(solicitudId, boton) {
+async function finalizarServicioConPrecio(solicitudId, boton, desdeInicio = false) {
   const campo = $("#montoServicio-" + CSS.escape(solicitudId));
   const amount = Number(campo?.value);
   if (!Number.isFinite(amount) || amount < 1 || amount > 10000) {
@@ -722,7 +722,8 @@ async function finalizarServicioConPrecio(solicitudId, boton) {
     if (!response.ok || !data.success) {
       throw new Error(data.error || "No se pudo finalizar el servicio.");
     }
-    await cargarMisTrabajosTrabajador();
+    if (desdeInicio) await mostrarPanelInicioTrabajador("trabajos", "Monto guardado. El servicio quedó pendiente de confirmación del cliente.");
+    else await cargarMisTrabajosTrabajador();
   } catch (error) {
     alert(error.message || "No se pudo guardar el monto del servicio.");
     boton.disabled = false;
@@ -852,7 +853,7 @@ async function cambiarEstadoServicio(id, accion) {
 }
 
 /* ACEPTAR SOLICITUD */
-async function aceptarSolicitud(id) {
+async function aceptarSolicitud(id, desdeInicio = false) {
   if (!auth.currentUser || perfilActual?.rol !== "trabajador") return;
   if (perfilActual.disponible !== true) {
     alert("Ponte en línea antes de aceptar una solicitud.");
@@ -887,6 +888,8 @@ async function aceptarSolicitud(id) {
       });
     });
 
+    if (desdeInicio) return true;
+
     mostrarGeneral(`
       <span class="etiqueta">SOLICITUD ACEPTADA</span>
       <h2>Has aceptado el trabajo</h2>
@@ -902,6 +905,10 @@ async function aceptarSolicitud(id) {
 
   } catch (error) {
     console.error(error);
+    if (desdeInicio) {
+      alert(error.message || "No se pudo aceptar la solicitud.");
+      return false;
+    }
 
     mostrarGeneral(`
       <h2>No se pudo aceptar</h2>
@@ -1428,8 +1435,8 @@ $("#inicioRol").addEventListener("click", async evento => {
   const aceptar = evento.target.closest("[data-aceptar-solicitud]");
   if (aceptar) {
     aceptar.disabled = true;
-    await aceptarSolicitud(aceptar.dataset.aceptarSolicitud);
-    await mostrarPanelInicioTrabajador("solicitudes", "Solicitud aceptada correctamente.");
+    const aceptada = await aceptarSolicitud(aceptar.dataset.aceptarSolicitud, true);
+    await mostrarPanelInicioTrabajador(aceptada ? "trabajos" : "solicitudes", aceptada ? "Solicitud aceptada correctamente." : "Revisa el estado de la solicitud e inténtalo nuevamente.");
     return;
   }
   const chat = evento.target.closest("[data-chat-solicitud]");
