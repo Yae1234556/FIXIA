@@ -1595,6 +1595,10 @@ async function cargarTrabajadores() {
     );
 
     const lista = $("#listaTrabajadores");
+    lista.querySelectorAll(".trabajador-real").forEach(tarjeta => tarjeta.remove());
+    if (!resultado.empty) {
+      lista.querySelectorAll(".trabajador:not(.trabajador-real)").forEach(tarjeta => tarjeta.remove());
+    }
 
     const prioridadPlan = { Premium: 0, Plus: 1, "Básico": 2 };
     const documentosOrdenados = [...resultado.docs].sort((a, b) =>
