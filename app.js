@@ -1835,36 +1835,6 @@ $$(".btn-perfil").forEach(boton => {
   });
 });
 
-/* CALCULADORA */
-$("#calcular").addEventListener("click", () => {
-  const monto = Number($("#monto").value);
-  const resultado = $("#resultado");
-
-  if (!Number.isFinite(monto) || monto <= 0) {
-    resultado.innerHTML = `
-      <p>Ingresa un monto válido mayor que cero.</p>
-    `;
-    return;
-  }
-
-  resultado.innerHTML = `
-    <p>
-      Precio del servicio:
-      <strong>S/ ${monto.toFixed(2)}</strong>
-    </p>
-
-    <p>
-      Trabajador (91%):
-      <strong>S/ ${(monto * 0.91).toFixed(2)}</strong>
-    </p>
-
-    <p>
-      FIXIA (9%):
-      <strong>S/ ${(monto * 0.09).toFixed(2)}</strong>
-    </p>
-  `;
-});
-
 /* PLANES */
 $$( ".btn-plan" ).forEach(boton => {
   boton.addEventListener("click", async () => {
@@ -1876,7 +1846,7 @@ $$( ".btn-plan" ).forEach(boton => {
     mostrarGeneral(`
       <span class="etiqueta">PLANES DEMOSTRATIVOS</span>
       <h2>Plan ${escaparHTML(plan)}</h2>
-      <p>${plan === "Básico" ? "Perfil profesional y recepción de solicitudes." : plan === "Plus" ? "Distintivo Plus y perfil profesional ampliado." : "Distintivo Premium y perfil destacado en la demostración."}</p>
+      <p>${plan === "Básico" ? "Perfil profesional y recepción de solicitudes." : plan === "Plus" ? "Distintivo Plus y prioridad visual frente a perfiles Básicos." : "Distintivo Premium y prioridad máxima en la lista de trabajadores."}</p>
       <p class="nota">Para activar un plan, ingresa con una cuenta de trabajador. No se realizan cobros.</p>
       <button class="btn-enviar" id="irCuentaPlan">Ingresar como trabajador</button>
     `);
