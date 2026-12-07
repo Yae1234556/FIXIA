@@ -1093,6 +1093,10 @@ $("#cerrarAcceso").addEventListener("click", () => {
 $$(".rol").forEach(boton => {
   boton.addEventListener("click", () => {
     rolSeleccionado = boton.dataset.rol.toLowerCase();
+    $("#tipoProveedorCuenta").value = "independiente";
+    $("#nombreEmpresaCuenta").value = "";
+    $("#nombreEmpresaCuenta").required = false;
+    $("#camposEmpresaCuenta").classList.add("oculto");
 
     seleccionRol.classList.add("oculto");
     formularioCuenta.classList.remove("oculto");
