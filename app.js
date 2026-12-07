@@ -76,23 +76,24 @@ contenidoGeneral.addEventListener("submit", async evento => {
 });
 
 contenidoGeneral.addEventListener("click", async evento => {
-  const retirarTrabajador = evento.target.closest("[data-retirar-trabajador]");
+  const retirarTrabajador = evento.target.closest("[data-borrar-registro-trabajador]");
   if (retirarTrabajador) {
     if (!esCuentaAdmin()) {
       alert("No tienes permisos para retirar perfiles.");
       return;
     }
-    const uid = retirarTrabajador.dataset.retirarTrabajador;
-    if (!confirm("¿Retirar este perfil del directorio público? La cuenta de acceso y el historial no se eliminarán.")) return;
+    const uid = retirarTrabajador.dataset.borrarRegistroTrabajador;
+    if (!confirm("Confirma que esta cuenta ya fue eliminada de Firebase Authentication. Se borrarán sus documentos usuarios y trabajadores_publicos; las solicitudes y el historial se conservarán.")) return;
     retirarTrabajador.disabled = true;
     try {
       const lote = writeBatch(db);
       lote.delete(doc(db, "trabajadores_publicos", uid));
+      lote.delete(doc(db, "usuarios", uid));
       await lote.commit();
       await cargarPanelAdministrador();
     } catch (error) {
       console.error("No se pudo retirar el perfil:", error);
-      alert("No se pudo retirar el perfil. Revisa las reglas de Firestore.");
+      alert("No se pudieron borrar los datos. Revisa las reglas de Firestore.");
       retirarTrabajador.disabled = false;
     }
     return;
@@ -1310,8 +1311,8 @@ async function cargarPanelAdministrador() {
       return "<article class='fixia-admin-item'><strong>" + escaparHTML(t.nombre || "Trabajador") +
         "</strong><span>" + escaparHTML(t.especialidad || "Sin especialidad") +
         "</span><small>" + escaparHTML(t.ubicacion || "Ubicación no indicada") +
-        "</small><button type='button' class='btn-admin-retirar' data-retirar-trabajador='" + escaparHTML(d.id) +
-        "'>Retirar del directorio</button></article>";
+        "</small><button type='button' class='btn-admin-retirar' data-borrar-registro-trabajador='" + escaparHTML(d.id) +
+        "' >Borrar datos guardados</button></article>";
     }).join("");
     mostrarGeneral(
       "<span class='etiqueta'>FIXIA ADMINISTRADOR</span><h2>Panel de administración</h2><p>Resumen general de la plataforma.</p>" +
@@ -1326,7 +1327,7 @@ async function cargarPanelAdministrador() {
       "<p>Por confirmar: <strong>" + cantidad("pendiente_confirmacion") + "</strong></p>" +
       "<p>Completadas: <strong>" + cantidad("completada") + "</strong></p></div>" +
       "<h3>Solicitudes recientes</h3><div class='fixia-admin-lista'>" + (listaSolicitudes || "<p>Aún no hay solicitudes.</p>") + "</div>" +
-      "<h3>Trabajadores registrados</h3><p class='nota'>Si eliminaste una cuenta en Firebase Authentication pero su perfil sigue apareciendo, puedes retirarlo del directorio aquí. Esta acción elimina la ficha pública, no la cuenta de acceso ni el historial.</p><div class='fixia-admin-lista'>" + (listaTrabajadores || "<p>Aún no hay trabajadores.</p>") + "</div>" +
+      "<h3>Trabajadores registrados</h3><p class='nota'>Después de eliminar una cuenta en Firebase Authentication, usa esta opción para borrar sus documentos de perfil que quedaron en Firestore. Se conservan las solicitudes y el historial.</p><div class='fixia-admin-lista'>" + (listaTrabajadores || "<p>Aún no hay trabajadores.</p>") + "</div>" +
       "<p class='nota'>Este panel muestra datos guardados en Firebase. Los pagos todavía no se procesan automáticamente.</p>" +
       "<button class='btn-enviar' id='actualizarPanelAdmin'>Actualizar información</button>"
     );
@@ -1350,7 +1351,7 @@ function actualizarInicioPorRol(user, perfil) {
     inicioRol.classList.add("oculto");
     hero.classList.remove("oculto");
     [seccionServicios, seccionTrabajadores].forEach(s => s?.classList.remove("oculto"));
-    llamada?.classList.add("oculto");
+    llamada?.classList.remove("oculto");
     return;
   }
 
