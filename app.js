@@ -76,6 +76,28 @@ contenidoGeneral.addEventListener("submit", async evento => {
 });
 
 contenidoGeneral.addEventListener("click", async evento => {
+  const retirarTrabajador = evento.target.closest("[data-retirar-trabajador]");
+  if (retirarTrabajador) {
+    if (!esCuentaAdmin()) {
+      alert("No tienes permisos para retirar perfiles.");
+      return;
+    }
+    const uid = retirarTrabajador.dataset.retirarTrabajador;
+    if (!confirm("¿Retirar este perfil del directorio público? La cuenta de acceso y el historial no se eliminarán.")) return;
+    retirarTrabajador.disabled = true;
+    try {
+      const lote = writeBatch(db);
+      lote.delete(doc(db, "trabajadores_publicos", uid));
+      await lote.commit();
+      await cargarPanelAdministrador();
+    } catch (error) {
+      console.error("No se pudo retirar el perfil:", error);
+      alert("No se pudo retirar el perfil. Revisa las reglas de Firestore.");
+      retirarTrabajador.disabled = false;
+    }
+    return;
+  }
+
   const pagar = evento.target.closest("[data-pagar-solicitud]");
   if (pagar) {
     await iniciarPagoServicio(pagar.dataset.pagarSolicitud, pagar);
@@ -1283,11 +1305,13 @@ async function cargarPanelAdministrador() {
       "</span><small>Cliente: " + escaparHTML(s.clientName || "No indicado") +
       "</small><small>Ubicación: " + escaparHTML(s.location || "No indicada") + "</small></article>"
     ).join("");
-    const listaTrabajadores = trabajadores.docs.slice(0,20).map(d => {
+    const listaTrabajadores = trabajadores.docs.slice(0,30).map(d => {
       const t = d.data();
       return "<article class='fixia-admin-item'><strong>" + escaparHTML(t.nombre || "Trabajador") +
         "</strong><span>" + escaparHTML(t.especialidad || "Sin especialidad") +
-        "</span><small>" + escaparHTML(t.ubicacion || "Ubicación no indicada") + "</small></article>";
+        "</span><small>" + escaparHTML(t.ubicacion || "Ubicación no indicada") +
+        "</small><button type='button' class='btn-admin-retirar' data-retirar-trabajador='" + escaparHTML(d.id) +
+        "'>Retirar del directorio</button></article>";
     }).join("");
     mostrarGeneral(
       "<span class='etiqueta'>FIXIA ADMINISTRADOR</span><h2>Panel de administración</h2><p>Resumen general de la plataforma.</p>" +
@@ -1302,7 +1326,7 @@ async function cargarPanelAdministrador() {
       "<p>Por confirmar: <strong>" + cantidad("pendiente_confirmacion") + "</strong></p>" +
       "<p>Completadas: <strong>" + cantidad("completada") + "</strong></p></div>" +
       "<h3>Solicitudes recientes</h3><div class='fixia-admin-lista'>" + (listaSolicitudes || "<p>Aún no hay solicitudes.</p>") + "</div>" +
-      "<h3>Trabajadores registrados</h3><div class='fixia-admin-lista'>" + (listaTrabajadores || "<p>Aún no hay trabajadores.</p>") + "</div>" +
+      "<h3>Trabajadores registrados</h3><p class='nota'>Si eliminaste una cuenta en Firebase Authentication pero su perfil sigue apareciendo, puedes retirarlo del directorio aquí. Esta acción elimina la ficha pública, no la cuenta de acceso ni el historial.</p><div class='fixia-admin-lista'>" + (listaTrabajadores || "<p>Aún no hay trabajadores.</p>") + "</div>" +
       "<p class='nota'>Este panel muestra datos guardados en Firebase. Los pagos todavía no se procesan automáticamente.</p>" +
       "<button class='btn-enviar' id='actualizarPanelAdmin'>Actualizar información</button>"
     );
