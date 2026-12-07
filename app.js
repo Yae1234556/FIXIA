@@ -298,25 +298,28 @@ async function publicarSolicitud(evento) {
 
 async function cargarPanelCliente() {
   if (!auth.currentUser || perfilActual?.rol !== "cliente") return;
-  let total = 0;
-  try {
-    const q = query(collection(db, "solicitudes"), where("clientUid", "==", auth.currentUser.uid));
-    const result = await getDocs(q);
-    total = result.size;
-  } catch (error) { console.warn("No se pudo contar las solicitudes:", error); }
   mostrarGeneral(`
-    <div class="fixia-dashboard-head"><span class="etiqueta">ESPACIO DEL CLIENTE</span>
+    <div class="cliente-modal-panel">
+      <span class="etiqueta">MI ESPACIO</span>
       <h2>Hola, ${escaparHTML(perfilActual.nombre || "cliente")}</h2>
-      <p>Publica un problema y encuentra trabajadores para solucionarlo.</p></div>
-    <div class="fixia-dashboard-stats"><article><strong>${total}</strong><span>Solicitudes registradas</span></article><article><strong>6</strong><span>Categorías disponibles</span></article></div>
-    <div class="fixia-dashboard-grid">
-      <button class="fixia-dashboard-tile" id="clienteNuevaSolicitud"><span>➕</span><strong>Crear solicitud</strong><small>Describe el servicio que necesitas.</small></button>
-      <button class="fixia-dashboard-tile" id="clienteMisSolicitudes"><span>📋</span><strong>Mis solicitudes</strong><small>Consulta estados y trabajadores asignados.</small></button>
-      <button class="fixia-dashboard-tile" id="clienteServicios"><span>🛠️</span><strong>Ver servicios</strong><small>Explora las especialidades de FIXIA.</small></button>
+      <p>Desde este panel puedes gestionar tus servicios y encontrar ayuda.</p>
+      <div class="cliente-modal-acciones">
+        <button class="cliente-accion principal" id="clienteNuevaSolicitud"><span>＋</span><strong>Solicitar un servicio</strong><small>Publica lo que necesitas.</small></button>
+        <button class="cliente-accion" id="clienteMisSolicitudes"><span>📋</span><strong>Mis solicitudes</strong><small>Revisa el estado de tus publicaciones.</small></button>
+        <button class="cliente-accion" id="clienteServicios"><span>🧰</span><strong>Buscar trabajadores</strong><small>Conoce las especialidades disponibles.</small></button>
+      </div>
+      <div class="cliente-ayuda"><strong>Recuerda:</strong> podrás iniciar un chat cuando un trabajador acepte tu solicitud. Revisa el precio acordado antes de confirmar un servicio.</div>
     </div>`);
-  $("#clienteNuevaSolicitud").addEventListener("click", () => abrirFormularioSolicitud());
-  $("#clienteMisSolicitudes").addEventListener("click", cargarMisSolicitudes);
-  $("#clienteServicios").addEventListener("click", () => { modalGeneral.classList.remove("visible"); document.querySelector("#servicios").scrollIntoView({behavior:"smooth"}); });
+  $("#clienteNuevaSolicitud").addEventListener("click", () => solicitarServicio());
+  $("#clienteMisSolicitudes").addEventListener("click", () => {
+    modalGeneral.classList.remove("visible");
+    mostrarPanelInicioCliente("solicitudes");
+    $("#inicioRol")?.scrollIntoView({behavior:"smooth"});
+  });
+  $("#clienteServicios").addEventListener("click", () => {
+    modalGeneral.classList.remove("visible");
+    $("#trabajadores")?.scrollIntoView({behavior:"smooth"});
+  });
 }
 
 async function cargarMisSolicitudes() {
@@ -994,6 +997,7 @@ function cambiarModo(modo) {
   $("#especialidadCuenta").required = esRegistro && esTrabajador;
   $("#ubicacionCuenta").required = esRegistro && esTrabajador;
   $("#experienciaCuenta").required = esRegistro && esTrabajador;
+  $("#aceptaCondicionesTrabajador").required = esRegistro && esTrabajador;
 
   const password = $("#contrasenaCuenta");
 
@@ -1024,6 +1028,10 @@ async function guardarPerfilNuevo(user, datos, rol) {
     telefono: datos.telefono || "",
     correo: user.email || "",
     rol,
+    ...(rol === "trabajador" ? {
+      condicionesTrabajadorAceptadas: datos.condicionesTrabajadorAceptadas === true,
+      condicionesTrabajadorAceptadasAt: serverTimestamp()
+    } : {}),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp()
   };
@@ -1069,6 +1077,11 @@ async function registrarConCorreo() {
       mostrarMensaje("Completa la información de tu perfil de trabajador.");
       return;
     }
+    if (!$("#aceptaCondicionesTrabajador").checked) {
+      mostrarMensaje("Debes leer y aceptar las condiciones para crear una cuenta de trabajador.");
+      return;
+    }
+    datos.condicionesTrabajadorAceptadas = true;
   }
 
   $("#enviarCuenta").disabled = true;
@@ -1222,6 +1235,12 @@ async function accesoGoogle() {
         mostrarMensaje("Completa especialidad, ubicación y experiencia antes de continuar.");
         return;
       }
+      if (!$("#aceptaCondicionesTrabajador").checked) {
+        await signOut(auth);
+        mostrarMensaje("Debes leer y aceptar las condiciones para crear una cuenta de trabajador.");
+        return;
+      }
+      datos.condicionesTrabajadorAceptadas = true;
     }
 
     await guardarPerfilNuevo(user, datos, rolSeleccionado);
@@ -1299,7 +1318,6 @@ function actualizarInicioPorRol(user, perfil) {
   const inicioRol = $("#inicioRol");
   const seccionServicios = $("#servicios");
   const seccionTrabajadores = $("#trabajadores");
-  const seccionCostos = $("#costos");
   const llamada = document.querySelector(".llamada");
   const hero = document.querySelector(".bienvenida");
   if (!inicioRol || !hero) return;
@@ -1307,7 +1325,8 @@ function actualizarInicioPorRol(user, perfil) {
   if (!user || !perfil || !["cliente", "trabajador"].includes(perfil.rol)) {
     inicioRol.classList.add("oculto");
     hero.classList.remove("oculto");
-    [seccionServicios, seccionTrabajadores, seccionCostos, llamada].forEach(s => s?.classList.remove("oculto"));
+    [seccionServicios, seccionTrabajadores].forEach(s => s?.classList.remove("oculto"));
+    llamada?.classList.add("oculto");
     return;
   }
 
@@ -1315,27 +1334,40 @@ function actualizarInicioPorRol(user, perfil) {
   inicioRol.classList.remove("oculto");
 
   if (perfil.rol === "cliente") {
-    [seccionServicios, seccionTrabajadores, seccionCostos, llamada].forEach(s => s?.classList.remove("oculto"));
+    [seccionServicios, seccionTrabajadores].forEach(s => s?.classList.remove("oculto"));
+    llamada?.classList.add("oculto");
     inicioRol.innerHTML = `
       <div class="fixia-home-rol cliente">
-        <span class="etiqueta">ESPACIO DEL CLIENTE</span>
-        <h1>¡Hola, ${escaparHTML(perfil.nombre || user.displayName || "cliente")}!</h1>
-        <p>Desde aquí puedes publicar lo que necesitas, revisar tus solicitudes y encontrar trabajadores disponibles en Chimbote.</p>
-        <div class="fixia-home-acciones">
-          <button class="btn-principal" id="homeCrearSolicitud">＋ Solicitar un servicio</button>
-          <button class="btn-secundario" id="homeMisSolicitudes">Mis solicitudes</button>
-          <a class="btn-secundario" href="#trabajadores">Buscar trabajadores</a>
+        <div class="cliente-bienvenida">
+          <span class="etiqueta">PANEL DEL CLIENTE</span>
+          <h1>¡Hola, ${escaparHTML(perfil.nombre || user.displayName || "cliente")}!</h1>
+          <p>Administra tus solicitudes y encuentra al trabajador que necesitas desde un solo lugar.</p>
         </div>
-        <div class="fixia-home-resumen">
-          <article><span>📝</span><strong>Publica tu problema</strong><small>Explica qué necesitas y dónde.</small></article>
-          <article><span>🧰</span><strong>Encuentra ayuda</strong><small>Revisa perfiles y especialidades.</small></article>
-          <article><span>💬</span><strong>Coordina el servicio</strong><small>Chatea cuando un trabajador acepte.</small></article>
+        <div class="cliente-resumen" id="clienteHomeResumen">
+          <article><span>📋</span><strong>—</strong><small>Solicitudes totales</small></article>
+          <article><span>🟡</span><strong>—</strong><small>En proceso</small></article>
+          <article><span>✅</span><strong>—</strong><small>Completadas</small></article>
         </div>
+        <div class="cliente-acciones">
+          <button class="cliente-accion principal" id="clienteHomeCrear"><span>＋</span><strong>Solicitar un servicio</strong><small>Publica el problema que necesitas resolver.</small></button>
+          <button class="cliente-accion" data-cliente-panel="solicitudes"><span>📋</span><strong>Mis solicitudes</strong><small>Consulta estados, pagos y trabajadores asignados.</small></button>
+          <button class="cliente-accion" id="clienteHomeBuscar"><span>🧰</span><strong>Buscar trabajadores</strong><small>Explora perfiles por especialidad y ubicación.</small></button>
+        </div>
+        <div class="cliente-como-funciona">
+          <h2>¿Cómo funciona FIXIA?</h2>
+          <div class="cliente-pasos">
+            <article><b>01</b><strong>Publica tu necesidad</strong><p>Elige una categoría y describe el trabajo.</p></article>
+            <article><b>02</b><strong>Coordina con el trabajador</strong><p>Cuando acepte, podrás conversar por el chat.</p></article>
+            <article><b>03</b><strong>Revisa y confirma</strong><p>Comprueba el monto y confirma cuando el servicio termine.</p></article>
+          </div>
+        </div>
+        <section class="cliente-panel-contenido" id="homePanelCliente" aria-live="polite">
+          <div class="cliente-panel-vacio"><span>👋</span><h2>¿Qué necesitas hacer hoy?</h2><p>Selecciona una de las opciones para comenzar.</p></div>
+        </section>
       </div>`;
-    $("#homeCrearSolicitud").addEventListener("click", () => solicitarServicio());
-    $("#homeMisSolicitudes").addEventListener("click", cargarMisSolicitudes);
+    cargarResumenInicioCliente();
   } else {
-    [seccionServicios, seccionCostos, llamada].forEach(s => s?.classList.add("oculto"));
+    [seccionServicios, llamada].forEach(s => s?.classList.add("oculto"));
     seccionTrabajadores?.classList.add("oculto");
     const enLinea = perfil.disponible === true;
     const planActual = perfil.plan || "Básico";
@@ -1364,6 +1396,51 @@ function actualizarInicioPorRol(user, perfil) {
         </section>
       </div>`;
 
+  }
+}
+
+/* PANEL Y RESUMEN DEL CLIENTE EN LA PÁGINA PRINCIPAL */
+async function cargarResumenInicioCliente() {
+  if (!auth.currentUser || perfilActual?.rol !== "cliente") return;
+  const resumen = $("#clienteHomeResumen");
+  if (!resumen) return;
+  try {
+    const q = query(collection(db, "solicitudes"), where("clientUid", "==", auth.currentUser.uid));
+    const snap = await getDocs(q);
+    const solicitudes = snap.docs.map(d => d.data());
+    const enProceso = solicitudes.filter(s => ["publicada", "aceptada", "pendiente_confirmacion"].includes(s.status)).length;
+    const completadas = solicitudes.filter(s => s.status === "completada").length;
+    resumen.innerHTML = `
+      <article><span>📋</span><strong>${solicitudes.length}</strong><small>Solicitudes totales</small></article>
+      <article><span>🟡</span><strong>${enProceso}</strong><small>En proceso</small></article>
+      <article><span>✅</span><strong>${completadas}</strong><small>Completadas</small></article>`;
+  } catch (error) {
+    console.warn("No se pudo cargar el resumen del cliente:", error);
+    resumen.innerHTML = "<p>No se pudo cargar el resumen de tus solicitudes.</p>";
+  }
+}
+
+async function mostrarPanelInicioCliente(seccion) {
+  const panel = $("#homePanelCliente");
+  if (!panel || perfilActual?.rol !== "cliente" || !auth.currentUser) return;
+  panel.innerHTML = '<p class="fixia-panel-cargando">Cargando tus solicitudes...</p>';
+  try {
+    const q = query(collection(db, "solicitudes"), where("clientUid", "==", auth.currentUser.uid));
+    const snap = await getDocs(q);
+    const solicitudes = snap.docs
+      .map(d => ({ id: d.id, data: d.data() }))
+      .sort((a,b) => (b.data.createdAt?.seconds || 0) - (a.data.createdAt?.seconds || 0));
+    if (seccion !== "solicitudes") return;
+    panel.innerHTML = `
+      <div class="cliente-panel-titulo"><span class="etiqueta">SEGUIMIENTO</span><h2>Mis solicitudes</h2><p>Aquí puedes revisar el avance de cada servicio que has publicado.</p></div>
+      <div class="cliente-lista-solicitudes">
+        ${solicitudes.map(item => tarjetaSolicitud(item.id, item.data, false)).join("") || '<div class="cliente-panel-vacio"><span>📭</span><h3>Aún no tienes solicitudes</h3><p>Cuando publiques un servicio, aparecerá aquí para que puedas seguirlo.</p><button class="btn-principal" id="clientePanelCrear">Crear mi primera solicitud</button></div>'}
+      </div>`;
+    $("#clientePanelCrear")?.addEventListener("click", () => solicitarServicio());
+    panel.scrollIntoView({behavior:"smooth",block:"nearest"});
+  } catch (error) {
+    console.error("No se pudieron cargar las solicitudes del cliente:", error);
+    panel.innerHTML = '<h2>No se pudieron cargar tus solicitudes</h2><p>Inténtalo nuevamente en unos momentos.</p>';
   }
 }
 
@@ -1415,6 +1492,23 @@ async function mostrarPanelInicioTrabajador(seccion, aviso = "") {
 }
 
 $("#inicioRol").addEventListener("click", async evento => {
+  if (perfilActual?.rol === "cliente") {
+    const crear = evento.target.closest("#clienteHomeCrear");
+    if (crear) { solicitarServicio(); return; }
+    const buscar = evento.target.closest("#clienteHomeBuscar");
+    if (buscar) { $("#trabajadores")?.scrollIntoView({behavior:"smooth"}); return; }
+    const panelCliente = evento.target.closest("[data-cliente-panel]");
+    if (panelCliente) { await mostrarPanelInicioCliente(panelCliente.dataset.clientePanel); return; }
+    const chatCliente = evento.target.closest("[data-chat-solicitud]");
+    if (chatCliente) { await abrirChatSolicitud(chatCliente.dataset.chatSolicitud); return; }
+    const pagarCliente = evento.target.closest("[data-pagar-solicitud]");
+    if (pagarCliente) { await iniciarPagoServicio(pagarCliente.dataset.pagarSolicitud, pagarCliente); return; }
+    const verificarCliente = evento.target.closest("[data-verificar-pago]");
+    if (verificarCliente) { await verificarPagoServicio(verificarCliente.dataset.verificarPago, verificarCliente); return; }
+    const confirmarCliente = evento.target.closest("[data-confirmar-solicitud]");
+    if (confirmarCliente) { await confirmarServicioConPago(confirmarCliente.dataset.confirmarSolicitud); return; }
+    return;
+  }
   const disponibilidad = evento.target.closest("#homeDisponibilidad");
   if (disponibilidad) {
     disponibilidad.disabled = true;
