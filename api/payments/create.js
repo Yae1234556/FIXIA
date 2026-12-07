@@ -28,9 +28,14 @@ export default async function handler(req, res) {
     }
 
     const accessToken = process.env.MP_ACCESS_TOKEN || "";
-    if (!accessToken.startsWith("TEST-")) {
+    const paymentEnvironment = (process.env.MP_ENVIRONMENT || "").toLowerCase();
+    // Mercado Pago's current test credentials for Checkout Pro/Orders use APP_USR,
+    // so the token prefix alone cannot distinguish test from production.
+    // Require an explicit environment flag and instruct the operator to copy
+    // the token while the Mercado Pago dashboard is set to "Prueba".
+    if (!accessToken || paymentEnvironment !== "test") {
       return send(res, 503, {
-        error: "La integración está protegida para pruebas. Configura un Access Token TEST- de Mercado Pago."
+        error: "La integración está protegida para pruebas. Configura MP_ENVIRONMENT=test y usa el Access Token de prueba de Mercado Pago."
       });
     }
 
