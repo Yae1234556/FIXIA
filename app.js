@@ -1394,6 +1394,8 @@ onAuthStateChanged(auth, async user => {
 
     if (perfilActual) {
       modalAcceso.classList.remove("visible");
+      if (perfilActual.rol === "trabajador") cargarPanelTrabajador();
+      else if (perfilActual.rol === "cliente") cargarPanelCliente();
     } else {
       console.error(
         "La cuenta autenticada no tiene perfil en Firestore:",
@@ -1453,6 +1455,7 @@ async function cargarTrabajadores() {
         <span class="ubicacion">
           📍 ${escaparHTML(trabajador.ubicacion || "Ubicación no indicada")}
         </span>
+        <span class="fixia-trabajador-meta">${trabajador.disponible === true ? "🟢 En línea" : "⚪ Fuera de línea"} · Plan ${escaparHTML(trabajador.plan || "Básico")}</span>
 
         <button class="btn-perfil" type="button">
           Ver perfil
@@ -1485,6 +1488,8 @@ async function cargarTrabajadores() {
           <p>
             ${escaparHTML(trabajador.descripcion || "")}
           </p>
+          <p><strong>Disponibilidad:</strong> ${trabajador.disponible === true ? "En línea" : "Fuera de línea"}</p>
+          <p><strong>Plan:</strong> ${escaparHTML(trabajador.plan || "Básico")}</p>
 
           <button class="btn-enviar" id="solicitarPerfilReal">
             Solicitar servicio
