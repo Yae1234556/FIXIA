@@ -16,7 +16,7 @@ export default async function handler(req, res) {
     if (!solicitud || solicitud.clientUid !== user.uid) {
       return send(res, 404, { error: "No encontramos una solicitud de tu cuenta." });
     }
-    if (solicitud.status !== "pendiente_confirmacion") {
+    if (solicitud.status !== "completada") {
       return send(res, 409, { error: "El servicio ya cambió de estado." });
     }
     if (solicitud.payment?.status !== "approved" || !solicitud.payment?.orderId) {
@@ -45,10 +45,6 @@ export default async function handler(req, res) {
       return send(res, 409, { error: "Mercado Pago ya no muestra este pago como aprobado. Verifica el estado antes de continuar." });
     }
 
-    await firestoreSet("solicitudes", solicitudId, {
-      status: "completada",
-      clientConfirmedAt: new Date().toISOString()
-    });
     return send(res, 200, { success: true });
   } catch (error) {
     console.error("Error confirmando servicio FIXIA:", error);
