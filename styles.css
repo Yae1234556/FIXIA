@@ -351,3 +351,14 @@ button,input,select{font:inherit}button,a{-webkit-tap-highlight-color:transparen
 /* Perfiles de empresa y selección de ubicación */
 .fixia-tipo-proveedor{display:inline-block;margin:7px 0;padding:5px 9px;border-radius:18px;background:#edf5fc;color:#24557d;font-size:11px;font-weight:800;letter-spacing:.04em}
 .btn-mapa{margin:8px 0}
+
+
+/* Mapas interactivos integrados en FIXIA */
+.fixia-mapa{width:100%;height:260px;margin:10px 0 8px;border:1px solid #d7e3ed;border-radius:12px;z-index:1;background:#eef3f7}
+.fixia-mapa-registro{margin:16px 0}
+.fixia-mapa-coordenadas{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:7px 0 16px}
+.fixia-mapa-coordenadas small{color:#64748b;font-size:12px;line-height:1.4}
+.btn-mapa-actual{border:1px solid #b8d1e4;background:#f4f9fd;color:#17466d;padding:9px 12px;border-radius:8px;font-weight:700;cursor:pointer}
+.btn-mapa-actual:disabled{opacity:.6;cursor:wait}
+.leaflet-container{font:inherit}
+@media(max-width:600px){.fixia-mapa{height:230px}}
