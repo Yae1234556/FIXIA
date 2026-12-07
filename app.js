@@ -508,7 +508,8 @@ async function abrirChatSolicitud(solicitudId) {
     if (!["aceptada", "pendiente_confirmacion", "completada"].includes(solicitud.status) || (uid !== solicitud.clientUid && uid !== solicitud.workerUid)) {
       throw new Error("Solo el cliente y el trabajador asignado pueden acceder a esta conversación.");
     }
-    contenidoGeneral.innerHTML = "<span class=\"etiqueta\">CHAT PRIVADO</span><h2>" + escaparHTML(solicitud.title || "Servicio FIXIA") + "</h2><p>" + escaparHTML(solicitud.category || "") + " · " + escaparHTML(solicitud.location || "") + "</p><div id=\"fixiaMensajes\" class=\"fixia-chat-mensajes\"></div><form id=\"formChat\" class=\"fixia-chat-form\"><label for=\"textoChat\">Escribe un mensaje</label><textarea id=\"textoChat\" rows=\"2\" maxlength=\"1000\" required placeholder=\"Coordina los detalles del servicio...\"></textarea><button class=\"btn-enviar\" id=\"enviarChat\" type=\"submit\">Enviar mensaje</button></form>";
+    const chatSoloLectura = solicitud.payment?.status === "approved";
+    contenidoGeneral.innerHTML = "<span class=\"etiqueta\">CHAT PRIVADO</span><h2>" + escaparHTML(solicitud.title || "Servicio FIXIA") + "</h2><p>" + escaparHTML(solicitud.category || "") + " · " + escaparHTML(solicitud.location || "") + "</p>" + (chatSoloLectura ? "<p class=\"mensaje-cuenta exito\">Pago aprobado. Esta conversación quedó cerrada para nuevos mensajes, pero puedes consultar el historial.</p>" : "") + "<div id=\"fixiaMensajes\" class=\"fixia-chat-mensajes\"></div>" + (chatSoloLectura ? "" : "<form id=\"formChat\" class=\"fixia-chat-form\"><label for=\"textoChat\">Escribe un mensaje</label><textarea id=\"textoChat\" rows=\"2\" maxlength=\"1000\" required placeholder=\"Coordina los detalles del servicio...\"></textarea><button class=\"btn-enviar\" id=\"enviarChat\" type=\"submit\">Enviar mensaje</button></form>");
     const q = query(collection(db, "solicitudes", solicitudId, "mensajes"), orderBy("createdAt", "asc"), limit(100));
     cancelarEscuchaChat = onSnapshot(q, resultado => {
       const lista = $("#fixiaMensajes");
@@ -551,6 +552,7 @@ async function enviarMensajeChat(evento) {
     const solicitud = solicitudSnap.data();
     const uid = auth.currentUser.uid;
     if (!["aceptada", "pendiente_confirmacion", "completada"].includes(solicitud.status) || (uid !== solicitud.clientUid && uid !== solicitud.workerUid)) throw new Error("No tienes permiso para enviar mensajes.");
+    if (solicitud.payment?.status === "approved") throw new Error("El pago ya fue aprobado y el chat está cerrado para nuevos mensajes.");
     await addDoc(collection(db, "solicitudes", solicitudChatActualId, "mensajes"), { senderUid: uid, senderName: perfilActual?.nombre || auth.currentUser.displayName || "Usuario FIXIA", text: texto, createdAt: serverTimestamp() });
     campo.value = "";
   } catch (error) {
