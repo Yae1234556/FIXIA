@@ -45,6 +45,9 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+const CLOUDINARY_CLOUD_NAME = "TU_CLOUD_NAME";
+const CLOUDINARY_UPLOAD_PRESET = "TU_UPLOAD_PRESET";
+
 const proveedorGoogle = new GoogleAuthProvider();
 proveedorGoogle.setCustomParameters({ prompt: "select_account" });
 
@@ -74,6 +77,7 @@ const contenidoGeneral = $("#contenidoGeneral");
 contenidoGeneral.addEventListener("submit", async evento => {
   if (evento.target?.id === "formSolicitud") await publicarSolicitud(evento);
   if (evento.target?.id === "formChat") await enviarMensajeChat(evento);
+  if (evento.target?.id === "formEditarPerfil") await guardarEdicionPerfil(evento);
 });
 
 contenidoGeneral.addEventListener("click", async evento => {
@@ -435,12 +439,14 @@ async function cargarPanelCliente() {
       <h2>Hola, ${escaparHTML(perfilActual.nombre || "cliente")}</h2>
       <p>Desde este panel puedes gestionar tus servicios y encontrar ayuda.</p>
       <div class="cliente-modal-acciones">
+        <button class="cliente-accion" id="clienteEditarPerfil"><span>👤</span><strong>Editar mi perfil</strong><small>Actualiza tu foto y tus datos personales.</small></button>
         <button class="cliente-accion principal" id="clienteNuevaSolicitud"><span>＋</span><strong>Solicitar un servicio</strong><small>Publica lo que necesitas.</small></button>
         <button class="cliente-accion" id="clienteMisSolicitudes"><span>📋</span><strong>Mis solicitudes</strong><small>Revisa el estado de tus publicaciones.</small></button>
         <button class="cliente-accion" id="clienteServicios"><span>🧰</span><strong>Buscar trabajadores</strong><small>Conoce las especialidades disponibles.</small></button>
       </div>
       <div class="cliente-ayuda"><strong>Recuerda:</strong> podrás iniciar un chat cuando un trabajador acepte tu solicitud. Revisa el precio acordado antes de confirmar un servicio.</div>
     </div>`);
+  $("#clienteEditarPerfil").addEventListener("click", abrirEditorPerfil);
   $("#clienteNuevaSolicitud").addEventListener("click", () => solicitarServicio());
   $("#clienteMisSolicitudes").addEventListener("click", () => {
     modalGeneral.classList.remove("visible");
@@ -821,6 +827,104 @@ function mostrarPlanesTrabajador() {
 }
 
 function mostrarPerfilTrabajador() {
+function abrirEditorPerfil() {
+  if (!auth.currentUser || !perfilActual) return;
+  const trabajador = perfilActual.rol === "trabajador";
+  const nombre = perfilActual.nombre || auth.currentUser.displayName || "";
+  const galeria = Array.isArray(perfilActual.galeria) ? perfilActual.galeria : [];
+  let html = '<span class="etiqueta">PERSONALIZA TU CUENTA</span><h2>Editar mi perfil</h2><p>Actualiza tus datos y agrega imágenes.</p>';
+  html += '<form id="formEditarPerfil" class="fixia-editor-perfil">';
+  html += '<label for="perfilNombre">Nombre o nombre comercial</label><input id="perfilNombre" type="text" maxlength="90" value="' + escaparHTML(nombre) + '" required>';
+  html += '<label for="perfilFoto">Foto de perfil o logotipo</label>';
+  if (perfilActual.fotoUrl) html += '<img class="fixia-editor-preview" src="' + escaparHTML(perfilActual.fotoUrl) + '" alt="Foto actual">';
+  html += '<input id="perfilFoto" type="file" accept="image/*">';
+  if (trabajador) {
+    html += '<label for="perfilPortada">Imagen de portada</label>';
+    if (perfilActual.portadaUrl) html += '<img class="fixia-editor-portada" src="' + escaparHTML(perfilActual.portadaUrl) + '" alt="Portada actual">';
+    html += '<input id="perfilPortada" type="file" accept="image/*">';
+    html += '<label for="perfilDescripcion">Presentación</label><textarea id="perfilDescripcion" rows="4" maxlength="500">' + escaparHTML(perfilActual.descripcion || "") + '</textarea>';
+    html += '<label for="perfilExperiencia">Experiencia</label><select id="perfilExperiencia">';
+    ["Menos de 1 año","1 a 3 años","4 a 6 años","Más de 6 años"].forEach(x => { html += '<option ' + (perfilActual.experiencia === x ? "selected" : "") + '>' + x + '</option>'; });
+    html += '</select><label for="perfilZona">Zona de atención</label><input id="perfilZona" maxlength="180" value="' + escaparHTML(perfilActual.ubicacion || "") + '">';
+    html += '<label for="perfilGaleria">Galería de trabajos (hasta 4 imágenes)</label>';
+    if (galeria.length) html += '<div class="fixia-editor-galeria">' + galeria.map(url => '<img src="' + escaparHTML(url) + '" alt="Trabajo realizado">').join("") + '</div>';
+    html += '<input id="perfilGaleria" type="file" accept="image/*" multiple><small>Al elegir imágenes nuevas, reemplazarán la galería anterior.</small>';
+  } else {
+    html += '<label for="perfilTelefono">Teléfono</label><input id="perfilTelefono" type="tel" maxlength="25" value="' + escaparHTML(perfilActual.telefono || "") + '">';
+    html += '<label for="perfilUbicacion">Referencia de ubicación (privada)</label><input id="perfilUbicacion" maxlength="180" value="' + escaparHTML(perfilActual.ubicacion || "") + '">';
+  }
+  html += '<p class="fixia-editor-aviso">Las imágenes se almacenan en Cloudinary. No subas documentos ni información sensible.</p>';
+  html += '<button class="btn-enviar" type="submit" id="guardarPerfilBtn">Guardar cambios</button><button class="btn-secundario" type="button" id="cancelarEdicionPerfil">Cancelar</button><p id="mensajeEdicionPerfil" role="status"></p></form>';
+  mostrarGeneral(html);
+  $("#cancelarEdicionPerfil").addEventListener("click", () => trabajador ? mostrarPerfilTrabajador() : cargarPanelCliente());
+}
+
+async function subirImagenPerfil(archivo, carpeta) {
+  if (!archivo) return "";
+  if (CLOUDINARY_CLOUD_NAME === "TU_CLOUD_NAME" || CLOUDINARY_UPLOAD_PRESET === "TU_UPLOAD_PRESET") {
+    throw new Error("Falta configurar Cloudinary: Cloud name y Upload preset en app.js.");
+  }
+  if (!archivo.type.startsWith("image/") || archivo.size > 5 * 1024 * 1024) {
+    throw new Error("Cada imagen debe ser una imagen de máximo 5 MB.");
+  }
+  const datos = new FormData();
+  datos.append("file", archivo);
+  datos.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+  datos.append("folder", carpeta);
+  const respuesta = await fetch("https://api.cloudinary.com/v1_1/" + CLOUDINARY_CLOUD_NAME + "/image/upload", {method:"POST", body:datos});
+  const resultado = await respuesta.json();
+  if (!respuesta.ok || !resultado.secure_url) throw new Error(resultado.error?.message || "No se pudo subir la imagen.");
+  return resultado.secure_url;
+}
+
+async function guardarEdicionPerfil(evento) {
+  evento.preventDefault();
+  const boton = $("#guardarPerfilBtn");
+  const mensaje = $("#mensajeEdicionPerfil");
+  if (!auth.currentUser || !perfilActual) return;
+  const trabajador = perfilActual.rol === "trabajador";
+  boton.disabled = true;
+  mensaje.textContent = "Guardando cambios...";
+  try {
+    const uid = auth.currentUser.uid;
+    const nombre = $("#perfilNombre").value.trim();
+    if (!nombre) throw new Error("Escribe tu nombre.");
+    const fotoArchivo = $("#perfilFoto").files[0];
+    const fotoUrl = fotoArchivo ? await subirImagenPerfil(fotoArchivo, "fixia/perfiles/" + uid) : (perfilActual.fotoUrl || "");
+    const privado = {nombre, fotoUrl, updatedAt:serverTimestamp()};
+    if (trabajador) {
+      const portadaArchivo = $("#perfilPortada").files[0];
+      const portadaUrl = portadaArchivo ? await subirImagenPerfil(portadaArchivo, "fixia/portadas/" + uid) : (perfilActual.portadaUrl || "");
+      const archivos = Array.from($("#perfilGaleria").files || []);
+      if (archivos.length > 4) throw new Error("Puedes subir como máximo 4 imágenes a la galería.");
+      const galeria = archivos.length ? await Promise.all(archivos.map(f => subirImagenPerfil(f, "fixia/galeria/" + uid))) : (perfilActual.galeria || []);
+      const descripcion = $("#perfilDescripcion").value.trim();
+      const experiencia = $("#perfilExperiencia").value;
+      const ubicacion = $("#perfilZona").value.trim();
+      Object.assign(privado, {descripcion, experiencia, ubicacion});
+      await setDoc(doc(db,"usuarios",uid), privado, {merge:true});
+      await setDoc(doc(db,"trabajadores_publicos",uid), {nombre,fotoUrl,portadaUrl,galeria,descripcion,experiencia,ubicacion,updatedAt:serverTimestamp()}, {merge:true});
+      perfilActual = {...perfilActual,...privado,portadaUrl,galeria};
+      await updateProfile(auth.currentUser,{displayName:nombre});
+      mostrarPerfilTrabajador();
+    } else {
+      const telefono = $("#perfilTelefono").value.trim();
+      const ubicacion = $("#perfilUbicacion").value.trim();
+      Object.assign(privado,{telefono,ubicacion});
+      await setDoc(doc(db,"usuarios",uid),privado,{merge:true});
+      perfilActual = {...perfilActual,...privado};
+      await updateProfile(auth.currentUser,{displayName:nombre});
+      cargarPanelCliente();
+    }
+    actualizarInicioPorRol(auth.currentUser,perfilActual);
+  } catch(error) {
+    console.error("No se pudo actualizar el perfil:",error);
+    mensaje.textContent = error.message || traducirErrorFirebase(error);
+    boton.disabled = false;
+  }
+}
+
+
   mostrarGeneral(`
     <span class="etiqueta">MI PERFIL PROFESIONAL</span>
     <h2>${escaparHTML(perfilActual?.nombre || "Trabajador FIXIA")}</h2>
@@ -829,8 +933,14 @@ function mostrarPerfilTrabajador() {
     <p><strong>Experiencia:</strong> ${escaparHTML(perfilActual?.experiencia || "Sin indicar")}</p>
     <p><strong>Plan:</strong> ${escaparHTML(perfilActual?.plan || "Básico")}</p>
     <p><strong>Disponibilidad:</strong> ${perfilActual?.disponible === true ? "En línea" : "Fuera de línea"}</p>
-    <button class="btn-enviar" id="volverPanelPerfil">Volver a mi panel</button>
+    ${perfilActual?.fotoUrl ? `<img class="fixia-perfil-foto-grande" src="${escaparHTML(perfilActual.fotoUrl)}" alt="Foto de perfil">` : ""}
+    ${perfilActual?.portadaUrl ? `<img class="fixia-perfil-portada" src="${escaparHTML(perfilActual.portadaUrl)}" alt="Portada">` : ""}
+    <p><strong>Presentación:</strong> ${escaparHTML(perfilActual?.descripcion || "Aún no agregas una presentación.")}</p>
+    ${Array.isArray(perfilActual?.galeria) && perfilActual.galeria.length ? `<div class="fixia-perfil-galeria">${perfilActual.galeria.map(url => `<img src="${escaparHTML(url)}" alt="Trabajo realizado">`).join("")}</div>` : ""}
+    <button class="btn-enviar" id="editarMiPerfil">Editar perfil</button>
+    <button class="btn-secundario" id="volverPanelPerfil">Volver a mi panel</button>
   `);
+  $("#editarMiPerfil").addEventListener("click", abrirEditorPerfil);
   $("#volverPanelPerfil").addEventListener("click", cargarPanelTrabajador);
 }
 
@@ -1982,7 +2092,7 @@ async function cargarTrabajadores() {
       tarjeta.dataset.nombre = nombreVisible;
 
       tarjeta.innerHTML = `
-        <div class="avatar">${esEmpresa ? "🏢" : "🧰"}</div>
+        ${trabajador.fotoUrl ? `<img class="fixia-avatar-imagen" src="${escaparHTML(trabajador.fotoUrl)}" alt="Foto de ${escaparHTML(nombreVisible)}">` : `<div class="avatar">${esEmpresa ? "🏢" : "🧰"}</div>`}
         <span class="especialidad">${escaparHTML(trabajador.especialidad || "Servicio")}</span>
         <span class="fixia-tipo-proveedor">${esEmpresa ? "EMPRESA" : "INDEPENDIENTE"}</span>
         <h3>${escaparHTML(nombreVisible)}</h3>
@@ -2009,6 +2119,8 @@ async function cargarTrabajadores() {
         const resenasHTML = resenas.slice(-5).reverse().map(r => `<p class="fixia-resena"><strong>${"⭐".repeat(Number(r.rating || 0))}</strong><br>${escaparHTML(r.comment || "Sin comentario")}</p>`).join("") || "<p>Aún no hay reseñas.</p>";
         mostrarGeneral(`
           <span class="etiqueta">PERFIL ${esEmpresa ? "DE EMPRESA" : "DEL TRABAJADOR"}</span>
+          ${trabajador.portadaUrl ? `<img class="fixia-perfil-portada" src="${escaparHTML(trabajador.portadaUrl)}" alt="Portada de perfil">` : ""}
+          ${trabajador.fotoUrl ? `<img class="fixia-perfil-foto-grande" src="${escaparHTML(trabajador.fotoUrl)}" alt="Foto de perfil">` : ""}
           <h2>${escaparHTML(nombreVisible)}</h2>
           <p><strong>Tipo:</strong> ${esEmpresa ? "Empresa" : "Trabajador independiente"}</p>
 
@@ -2034,6 +2146,7 @@ async function cargarTrabajadores() {
             ${escaparHTML(trabajador.descripcion || "")}
           </p>
           <p><strong>Disponibilidad:</strong> ${trabajador.disponible === true ? "En línea" : "Fuera de línea"}</p>
+          ${Array.isArray(trabajador.galeria) && trabajador.galeria.length ? `<h3>Trabajos realizados</h3><div class="fixia-perfil-galeria">${trabajador.galeria.map(url => `<img src="${escaparHTML(url)}" alt="Trabajo realizado">`).join("")}</div>` : ""}
           <button class="btn-enviar" id="solicitarPerfilReal">
             Solicitar servicio
           </button>
