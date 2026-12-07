@@ -39,10 +39,12 @@ service cloud.firestore {
         && request.resource.data.status == 'publicada'
         && request.resource.data.workerUid == null
         && request.resource.data.workerName == null
-        && request.resource.data.keys().hasOnly(['clientUid','clientName','category','title','description','location','phone','status','createdAt','workerUid','workerName'])
+        && request.resource.data.keys().hasOnly(['clientUid','clientName','category','title','description','location','locationLat','locationLng','phone','status','createdAt','workerUid','workerName'])
         && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 90
         && request.resource.data.description is string && request.resource.data.description.size() > 0 && request.resource.data.description.size() <= 1500
         && request.resource.data.location is string && request.resource.data.location.size() <= 160
+        && (!('locationLat' in request.resource.data) || (request.resource.data.locationLat is number && request.resource.data.locationLat >= -90 && request.resource.data.locationLat <= 90))
+        && (!('locationLng' in request.resource.data) || (request.resource.data.locationLng is number && request.resource.data.locationLng >= -180 && request.resource.data.locationLng <= 180))
         && request.resource.data.phone is string && request.resource.data.phone.size() <= 25
         && request.resource.data.createdAt == request.time;
       allow read: if esAdmin()
