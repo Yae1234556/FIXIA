@@ -35,7 +35,7 @@ service cloud.firestore {
 
     match /solicitudes/{solicitudId} {
       allow create: if esCliente()
-        && request.resource.data.clientUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['solicitudId','workerUid','rating','comment','createdAt'])
         && request.resource.data.status == 'publicada'
         && request.resource.data.workerUid == null
         && request.resource.data.workerName == null
