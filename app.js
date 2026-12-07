@@ -1446,7 +1446,7 @@ $("#inicioRol").addEventListener("click", async evento => {
   }
   const finalizar = evento.target.closest("[data-finalizar-solicitud]");
   if (finalizar) {
-    await finalizarServicioConPrecio(finalizar.dataset.finalizarSolicitud, finalizar);
+    await finalizarServicioConPrecio(finalizar.dataset.finalizarSolicitud, finalizar, true);
   }
 });
 
