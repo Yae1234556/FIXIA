@@ -25,7 +25,7 @@ export default async function handler(req, res) {
     }
 
     await firestoreSet("solicitudes", solicitudId, {
-      status: "pendiente_confirmacion",
+      status: "completada",
       serviceAmount: precio,
       workerFinishedAt: new Date().toISOString()
     });

@@ -63,21 +63,15 @@ service cloud.firestore {
           autenticado()
           && resource.data.status == 'aceptada'
           && resource.data.workerUid == request.auth.uid
-          && perfilUsuario(request.auth.uid).data.rol == 'trabajador'
-          && request.resource.data.status == 'pendiente_confirmacion'
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','workerFinishedAt'])
-          && request.resource.data.workerFinishedAt == request.time
-        )
-        || (
-          autenticado()
-          && resource.data.status == 'pendiente_confirmacion'
-          && resource.data.clientUid == request.auth.uid
-          && perfilUsuario(request.auth.uid).data.rol == 'cliente'
+          && esTrabajador()
           && request.resource.data.status == 'completada'
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','clientConfirmedAt'])
-          && request.resource.data.clientConfirmedAt == request.time
+          && request.resource.data.serviceAmount is number
+          && request.resource.data.serviceAmount >= 1
+          && request.resource.data.serviceAmount <= 10000
+          && request.resource.data.workerFinishedAt is string
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','serviceAmount','workerFinishedAt'])
         );
-      allow delete: if false;
+      allow delete: if autenticado() && esCliente() && resource.data.clientUid == request.auth.uid && resource.data.status == 'publicada' && resource.data.workerUid == null;
 
       match /mensajes/{mensajeId} {
         function solicitudPadre() { return get(/databases/$(database)/documents/solicitudes/$(solicitudId)).data; }

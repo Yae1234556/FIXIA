@@ -16,7 +16,7 @@ export default async function handler(req, res) {
     if (!solicitud || solicitud.clientUid !== user.uid) {
       return send(res, 404, { error: "No encontramos una solicitud de tu cuenta." });
     }
-    if (solicitud.status !== "pendiente_confirmacion") {
+    if (solicitud.status !== "completada") {
       return send(res, 409, { error: "El trabajador todavía no ha marcado el servicio como terminado." });
     }
     const precio = Number(solicitud.serviceAmount);
