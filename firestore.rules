@@ -82,6 +82,7 @@ service cloud.firestore {
         }
         allow read: if puedeChatear() || esAdmin();
         allow create: if puedeChatear()
+          && (!('payment' in solicitudPadre()) || !('status' in solicitudPadre().payment) || solicitudPadre().payment.status != 'approved')
           && request.resource.data.keys().hasOnly(['senderUid','senderName','text','createdAt'])
           && request.resource.data.senderUid == request.auth.uid
           && request.resource.data.senderName is string
