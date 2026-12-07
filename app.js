@@ -296,6 +296,29 @@ async function publicarSolicitud(evento) {
   }
 }
 
+async function cargarPanelCliente() {
+  if (!auth.currentUser || perfilActual?.rol !== "cliente") return;
+  let total = 0;
+  try {
+    const q = query(collection(db, "solicitudes"), where("clientUid", "==", auth.currentUser.uid));
+    const result = await getDocs(q);
+    total = result.size;
+  } catch (error) { console.warn("No se pudo contar las solicitudes:", error); }
+  mostrarGeneral(`
+    <div class="fixia-dashboard-head"><span class="etiqueta">ESPACIO DEL CLIENTE</span>
+      <h2>Hola, ${escaparHTML(perfilActual.nombre || "cliente")}</h2>
+      <p>Publica un problema y encuentra trabajadores para solucionarlo.</p></div>
+    <div class="fixia-dashboard-stats"><article><strong>${total}</strong><span>Solicitudes registradas</span></article><article><strong>6</strong><span>Categorías disponibles</span></article></div>
+    <div class="fixia-dashboard-grid">
+      <button class="fixia-dashboard-tile" id="clienteNuevaSolicitud"><span>➕</span><strong>Crear solicitud</strong><small>Describe el servicio que necesitas.</small></button>
+      <button class="fixia-dashboard-tile" id="clienteMisSolicitudes"><span>📋</span><strong>Mis solicitudes</strong><small>Consulta estados y trabajadores asignados.</small></button>
+      <button class="fixia-dashboard-tile" id="clienteServicios"><span>🛠️</span><strong>Ver servicios</strong><small>Explora las especialidades de FIXIA.</small></button>
+    </div>`);
+  $("#clienteNuevaSolicitud").addEventListener("click", () => abrirFormularioSolicitud());
+  $("#clienteMisSolicitudes").addEventListener("click", cargarMisSolicitudes);
+  $("#clienteServicios").addEventListener("click", () => { modalGeneral.classList.remove("visible"); document.querySelector("#servicios").scrollIntoView({behavior:"smooth"}); });
+}
+
 async function cargarMisSolicitudes() {
   if (!auth.currentUser || perfilActual?.rol !== "cliente") return;
 
@@ -395,7 +418,9 @@ function tarjetaSolicitud(id, solicitud, esTrabajador) {
       ${accionesPago}
 
       ${esTrabajador && solicitud.status === "publicada"
-        ? `<button class="btn-enviar" data-aceptar-solicitud="${escaparHTML(id)}">Aceptar solicitud</button>`
+        ? (perfilActual?.disponible === true
+          ? `<button class="btn-enviar" data-aceptar-solicitud="${escaparHTML(id)}">Aceptar solicitud</button>`
+          : `<p class="fixia-ayuda">Ponte en línea para aceptar nuevas solicitudes.</p><button class="btn-enviar" disabled>Aceptar solicitud</button>`)
         : ""}
     </article>
   `;
@@ -824,6 +849,10 @@ async function cambiarEstadoServicio(id, accion) {
 /* ACEPTAR SOLICITUD */
 async function aceptarSolicitud(id) {
   if (!auth.currentUser || perfilActual?.rol !== "trabajador") return;
+  if (perfilActual.disponible !== true) {
+    alert("Ponte en línea antes de aceptar una solicitud.");
+    return;
+  }
 
   try {
     const solicitudRef = doc(db, "solicitudes", id);
@@ -1283,7 +1312,7 @@ function actualizarNavegacion(user, perfil) {
             `
             : `
               <button class="btn-enviar" id="abrirPanelCliente">
-                Mis solicitudes
+                Abrir mi panel de cliente
               </button>
             `
         }
@@ -1305,10 +1334,7 @@ function actualizarNavegacion(user, perfil) {
       const panelCliente = $("#abrirPanelCliente");
 
       if (panelCliente) {
-        panelCliente.addEventListener(
-          "click",
-          cargarMisSolicitudes
-        );
+        panelCliente.addEventListener("click", cargarPanelCliente);
       }
     };
 
