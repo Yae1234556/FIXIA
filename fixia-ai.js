@@ -152,7 +152,10 @@
         const response = await fetch("/api/assistant", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ messages: history.slice(-8), workers: getWorkers() })
+          body: JSON.stringify({
+            messages: history.slice(-8),
+            workers: getWorkers().map(worker => ({ specialty: worker.specialty }))
+          })
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || "El asistente no está disponible.");
